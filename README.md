@@ -12,7 +12,7 @@
 Open a `.mp4` straight from a URL and you normally get a bare video element with
 three default controls and nothing else. This extension replaces that page with
 an overlay on top of the very same video element, adding the things you actually
-want: **0.1x - 2.0x speed control**, **resume where you stopped**, buffered
+want: **0.1x - 2.0x speed on a slider**, **resume where you stopped**, buffered
 ranges, hover frame previews, picture-in-picture and keyboard shortcuts.
 
 It only activates when the tab's own URL points straight at a video file. Every
@@ -22,11 +22,14 @@ other page on the web is left completely untouched.
 
 ## Features
 
-- **Speed from 0.1x to 2.0x** in 0.1 steps, with audio pitch preserved so slow
-  motion sounds like a slowed-down recording rather than a chipmunk.
+- **Speed from 0.1x to 2.0x on a slider.** Click the speed button to reveal a
+  horizontal slider and drag it, or nudge by 0.1 with the `-` / `+` buttons either
+  side of it. Audio pitch is preserved, so slow motion sounds like a
+  slowed-down recording rather than a chipmunk.
 - **Resume where you stopped.** The position is saved on a timer, on every seek,
   on pause and when you close the tab, and restored silently when you reopen the
-  same file.
+  same file. A button in the bar switches saving off when you would rather not be
+  tracked.
 - **Resume follows the file, not the link.** Positions are keyed on file name
   plus byte size, so a clip resumes even after a signed URL expires or the file
   is re-uploaded somewhere else. A different file with the same name starts
@@ -37,7 +40,7 @@ other page on the web is left completely untouched.
 - **Picture-in-picture** and **fullscreen**, plus click the picture to play or
   pause and double-click for fullscreen.
 - **Keyboard shortcuts** for everything: frame stepping, digit jumps, volume,
-  mute, speed.
+  mute, speed, saving.
 - **Nothing is uploaded or downloaded.** No analytics, no remote code, and the
   only permission requested is `storage`.
 
@@ -78,7 +81,8 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Volume | Slider plus mute, remembered between videos |
 | Picture in picture | Button, or `P` |
 | Fullscreen | Button, `F`, or double-click the picture |
-| Speed | Button with the 20-step menu, or `<` / `>` |
+| Speed | `-` / `1.0x` / `+` group. Click the middle button for a horizontal slider from `0.1x` to `2.0x` and drag it; the `-` and `+` buttons move it by `0.1` each. Also `<` / `>` |
+| Save position | Button, or `S`. Dims when off; switching it off stops new positions being written without deleting the ones already saved |
 | Shortcut list | `?` button, or `?` |
 
 ### Keyboard shortcuts
@@ -90,6 +94,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | `←` / `→` | Back / forward 5 seconds |
 | `↑` / `↓` | Volume up / down |
 | `M` | Mute |
+| `S` | Turn position saving on / off |
 | `F` | Fullscreen |
 | `P` | Picture in picture |
 | `<` / `>` | Slower / faster |
@@ -98,12 +103,29 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | `Home` / `End` | Start / end |
 | `?` | Toggle the shortcut list |
 
+### About the hover preview
+
 Preview frames are grabbed from a hidden second `<video>` pointing at the same
-file, so the visible one keeps playing undisturbed. Only positions the browser
-has **already buffered** are grabbed, which means the frames come out of the
-HTTP cache and nothing extra is downloaded. Where nothing is buffered yet, the
-preview collapses to just the timestamp rather than showing a frame from the
-wrong moment.
+file, so the visible one keeps playing undisturbed. That element is hard muted,
+zero volume and forced back to paused if anything tries to change it, and it is
+only created once you actually hover the bar.
+
+A frame is snapped into a `<canvas>` and painted straight into the page rather
+than exported as a data URL. That matters for videos served from another host
+after a redirect: the canvas is tainted, `toDataURL` would throw, and a
+data-URL design would lose previews for the rest of the session.
+
+Two limits keep it from turning into a download:
+
+- The grab waits about 130 ms for the pointer to settle, so sweeping across the
+  bar does not fire a grab at every step.
+- A position the browser has not buffered yet costs a real range request, and no
+  more than 24 of those are made per page. Frames already buffered come out of
+  the HTTP cache for free.
+
+Where a frame is not available, the box collapses to just the timestamp rather
+than showing a frame from the wrong moment. Frames are cached for the rest of the
+session, so a second hover on the same spot is instant.
 
 ---
 
@@ -122,6 +144,12 @@ Positions are saved when the timer fires, when you seek, when you pause, when
 the tab is hidden, and on `pagehide`/`beforeunload`. When a video plays to the
 end its saved position is deleted, so finishing something never leaves a
 stray bookmark behind.
+
+Whether saving is on at all is a **button in the control bar** (or `S`) rather
+than a popup setting, because it is a per-session decision. It is remembered
+across reloads, and switching it off stops new positions being written without
+discarding the ones already stored, so an existing bookmark still resumes. The
+one exception is finishing a video, which always deletes its record.
 
 A resume is skipped when the stored position is under 3 seconds, or within the
 last 10 seconds of the file, so you never get "resumed" back to the very end.
@@ -184,6 +212,12 @@ bash tools/make_sample_video.sh
 # Rebuild the icons after editing their source
 python3 tools/make_icons.py
 ```
+
+`tools/make_sample_video.sh` writes a 90 second clip with a burnt-in timestamp
+to `tmp/movie.mp4`, so you can tell from the thumbnail whether a preview frame is
+genuinely the right moment. It deliberately has **no audio track**, and the file
+it generates is byte-identical each time, which is what the size-based resume key
+tests rely on.
 
 `tools/harness/harness.html` renders the player UI outside the extension so it can
 be iterated on without reloading the unpacked extension. It accepts `?src=`,
