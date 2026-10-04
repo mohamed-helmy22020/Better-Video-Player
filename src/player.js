@@ -30,6 +30,13 @@
   const FRAME_STEP = 1 / 25; // , / .
   const IDLE_HIDE_MS = 2600;
 
+  // Hover previews. The settle delay stops a sweep across the bar from firing
+  // a grab (and a range request) at every step; the budget caps how many
+  // genuinely uncached positions we are willing to pull down per page.
+  const THUMB_SETTLE_MS = 130;
+  const THUMB_FETCH_BUDGET = 24;
+  const THUMB_CACHE_MAX = 48;
+
   const ICON = {
     play: '<path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.72-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"/>',
     pause: '<path d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z"/>',
@@ -39,6 +46,9 @@
     pip: '<rect x="2.5" y="4.5" width="19" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="11" y="10" width="8" height="6" rx="1"/>',
     fsEnter: '<path d="M4 9V4h5v2H6v3H4zm11-5h5v5h-2V6h-3V4zM4 15h2v3h3v2H4v-5zm14 0h2v5h-5v-2h3v-3z"/>',
     fsExit: '<path d="M9 4v3H6v2H4V4h5zm6 0h5v5h-2V6h-3V4zM4 15h2v3h3v2H4v-5zm14 0h2v5h-5v-2h3v-3z"/>',
+    saveOn: '<path d="M5 3h11l3 3v15H5V3zm2 2v5h8V5H7zm-1 8v6h10v-6H6zm7.5 1.2a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8z"/>',
+    saveOff:
+      '<path d="M5 3h11l3 3v15H5V3zm2 2v5h8V5H7zm-1 8v6h10v-6H6zm7.5 1.2a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8z" fill-opacity=".35"/><path d="M4.2 2.4 2.4 4.2l3 3-3 3 1.8 1.8 3-3 3 3 1.8-1.8-3-3 3-3-1.8-1.8-3 3-3-3z"/>',
   };
 
   /* ================================================================== */
@@ -227,7 +237,14 @@
 
     /* ---- hover preview: thumbnail + time ---- */
     const preview = el('div', 'vpe-preview');
-    const previewThumb = el('div', 'vpe-thumb');
+    // A canvas rather than a background-image data URL: when the media comes
+    // from another host (a redirect to a CDN, say) the canvas is tainted and
+    // toDataURL would throw, killing previews for the rest of the session.
+    // Painting a tainted canvas into the page is still fine.
+    const previewThumb = el('canvas', 'vpe-thumb');
+    previewThumb.width = 160;
+    previewThumb.height = 90;
+    previewThumb.style.height = '0px';
     const previewTime = el('div', 'vpe-prevtime', '0:00');
     preview.append(previewThumb, previewTime);
 
@@ -248,9 +265,34 @@
     const speedBtn = el('button', 'vpe-b vpe-speed', '1.0x');
     speedBtn.title = 'Playback speed  ( < / > )';
 
-    const speedMenu = el('div', 'vpe-speed-menu');
-    speedMenu.setAttribute('role', 'menu');
-    speedMenu.hidden = true;
+    const speedDec = el('button', 'vpe-b vpe-chip vpe-speed-step vpe-speed-dec', '&minus;');
+    speedDec.title = 'Slower by 0.1  ( < )';
+
+    const speedInc = el('button', 'vpe-b vpe-chip vpe-speed-step vpe-speed-inc', '+');
+    speedInc.title = 'Faster by 0.1  ( > )';
+
+    /* Horizontal speed slider, revealed by the speed button. Values are in
+       tenths (1..20) because range inputs step badly on fractions. */
+    const speedPanel = el('div', 'vpe-speed-panel');
+    speedPanel.hidden = true;
+
+    const speedVal = el('div', 'vpe-speed-val', '1.0x');
+
+    const speedSlider = el('input', 'vpe-speed-slider');
+    speedSlider.type = 'range';
+    speedSlider.min = '1';
+    speedSlider.max = String(SPEEDS.length);
+    speedSlider.step = '1';
+    speedSlider.value = '10';
+    speedSlider.setAttribute('aria-label', 'Playback speed');
+
+    const speedScale = el('div', 'vpe-speed-scale');
+    speedScale.append(el('span', null, '0.1x'), el('span', null, '2.0x'));
+
+    speedPanel.append(speedVal, speedSlider, speedScale);
+
+    const btnSave = el('button', 'vpe-b vpe-btn-save', svg(ICON.saveOn));
+    btnSave.title = 'Saving position: on  (S)';
 
     const btnMute = el('button', 'vpe-b vpe-btn-mute', svg(ICON.volMax));
     btnMute.title = 'Mute  (M)';
@@ -272,9 +314,22 @@
     btnKeys.title = 'Keyboard shortcuts';
 
     const speedWrap = el('div', 'vpe-speed-wrap');
-    speedWrap.append(speedBtn, speedMenu);
+    speedWrap.append(speedDec, speedBtn, speedInc, speedPanel);
 
-    row.append(btnPlay, btnBack, btnFwd, time, el('div', 'vpe-spacer'), speedWrap, btnMute, volume, btnPip, btnFs, btnKeys);
+    row.append(
+      btnPlay,
+      btnBack,
+      btnFwd,
+      time,
+      el('div', 'vpe-spacer'),
+      speedWrap,
+      btnSave,
+      btnMute,
+      volume,
+      btnPip,
+      btnFs,
+      btnKeys
+    );
 
     const bar = el('div', 'vpe-bar');
     bar.append(seek, row);
@@ -288,6 +343,7 @@
       ['&larr; / &rarr;', 'Back / forward 5s'],
       ['&uarr; / &darr;', 'Volume up / down'],
       ['M', 'Mute'],
+      ['S', 'Turn position saving on / off'],
       ['F', 'Fullscreen'],
       ['P', 'Picture in picture'],
       ['&lt; / &gt;', 'Slower / faster'],
@@ -328,11 +384,16 @@
       btnFs,
       btnKeys,
       btnSpeed: speedBtn,
-      speedMenu,
+      speedWrap,
+      btnSpeedDec: speedDec,
+      btnSpeedInc: speedInc,
+      speedPanel,
+      speedSlider,
+      speedVal,
+      btnSave,
       volume,
       keys,
       note,
-      speedItems: [],
     };
   }
 
@@ -350,6 +411,9 @@
       this.saved = opts.saved;
       this.settings = opts.settings || {};
       this.settingsChain = Promise.resolve();
+      // Held on the instance rather than read back off settings, so the toggle
+      // keeps working while a settings write is still in flight.
+      this.savePositions = this.settings.savePositions !== false;
       this.saveEveryMs = opts.saveIntervalMs;
 
       this.dragging = false;
@@ -360,12 +424,11 @@
       this.thumbVideo = null;
       this.thumbPending = null;
       this.thumbInflight = null;
-      this.thumbBroken = false;
+      this.thumbFetches = 0;
       this.previewT = 0;
 
       this.savePosition = debounce(() => this.persist(), 400);
       this.pushSettings = debounce(() => this.persistSettings(), 600);
-      this.buildSpeedMenu();
     }
 
     /* ---------------- lifecycle ---------------- */
@@ -388,7 +451,6 @@
         () => {
           this.restore();
           this.paintAll();
-          this.scheduleWarm();
         },
         { once: true }
       );
@@ -397,16 +459,7 @@
       if (v.readyState >= 1) {
         this.restore();
         this.paintAll();
-        this.scheduleWarm();
       }
-    }
-
-    /** Grab preview frames around the playhead when the browser is idle. */
-    scheduleWarm() {
-      clearTimeout(this.warmTimer);
-      const run = () => this.warmThumbs();
-      if (typeof requestIdleCallback === 'function') this.idleHandle = requestIdleCallback(run, { timeout: 2500 });
-      else this.warmTimer = setTimeout(run, 1200);
     }
 
     bind() {
@@ -537,7 +590,28 @@
       /* --- speed --- */
       ui.btnSpeed.addEventListener('click', (e) => {
         e.stopPropagation();
-        this.toggleSpeedMenu();
+        this.toggleSpeedPanel();
+      });
+      ui.btnSpeedDec.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.nudgeSpeed(-1);
+      });
+      ui.btnSpeedInc.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.nudgeSpeed(1);
+      });
+      ui.speedSlider.addEventListener('input', () => {
+        this.setSpeed(Number(ui.speedSlider.value) / 10);
+      });
+      // A drag on the slider must not be mistaken for a click on the picture.
+      for (const evt of ['pointerdown', 'pointerup', 'click']) {
+        ui.speedPanel.addEventListener(evt, (e) => e.stopPropagation());
+      }
+
+      /* --- position saving --- */
+      ui.btnSave.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.toggleSaving();
       });
 
       /* --- picture in picture / fullscreen --- */
@@ -585,10 +659,10 @@
       }
       ui.ui.addEventListener('pointerleave', () => this.scheduleIdleHide());
 
-      /* --- close the speed menu on outside click --- */
+      /* --- close the speed slider on outside click --- */
       document.addEventListener('pointerdown', (e) => {
-        if (this.ui.speedMenu.hidden === false && !e.target.closest('.vpe-speed-wrap')) {
-          this.closeSpeedMenu();
+        if (this.ui.speedPanel.hidden === false && !e.target.closest('.vpe-speed-wrap')) {
+          this.closeSpeedPanel();
         }
       });
 
@@ -638,7 +712,10 @@
 
     persist() {
       const v = this.v;
+      // A finished video always clears its record, even with saving switched
+      // off, otherwise turning saving off would strand a stale position.
       if (v.ended) return this.forget();
+      if (!this.savingEnabled()) return;
 
       const t = v.currentTime;
       if (!Number.isFinite(t) || t < 1) return; // nothing worth keeping yet
@@ -665,12 +742,18 @@
       const v = this.v;
       // Serialise the read-modify-write: a reload (new page context) can queue
       // several updates, and an earlier one must not clobber a later value.
-      this.settings = this.settingsChain.then(async () => {
+      // Note the chain is kept on settingsChain, not on settings - assigning
+      // this.settings would replace it with a pending promise.
+      this.settingsChain = this.settingsChain.then(async () => {
         const got = await store.get('vpe:settings');
         const s = Object.assign({}, got['vpe:settings'] || {});
         s.speed = Math.round(v.playbackRate * 100) / 100;
         s.volume = Math.round(v.volume * 100) / 100;
         s.muted = !!v.muted;
+        // Position saving is toggled from the control bar and nothing else
+        // writes it, so carry the in-memory value over. Without this the read
+        // above would hand back a stale copy and quietly undo the toggle.
+        s.savePositions = this.savePositions !== false;
         this.settings = s;
         await store.set({ 'vpe:settings': s });
       });
@@ -727,12 +810,11 @@
       const cur = idx === -1 ? SPEEDS.length - 1 : idx;
       const next = clamp(cur + dir, 0, SPEEDS.length - 1);
       if (next === cur) return;
-      this.v.playbackRate = SPEEDS[next];
-      this.paintSpeed();
+      this.setSpeed(SPEEDS[next]);
     }
 
     setSpeed(value) {
-      this.v.playbackRate = value;
+      this.v.playbackRate = clamp(Math.round(value * 10) / 10, SPEEDS[0], SPEEDS[SPEEDS.length - 1]);
       this.paintSpeed();
       this.pushSettings();
     }
@@ -751,39 +833,40 @@
       else this.ui.stage.requestFullscreen().catch(() => {});
     }
 
-    /* ---------------- speed menu ---------------- */
+    /* ---------------- speed slider ---------------- */
 
-    buildSpeedMenu() {
-      const menu = this.ui.speedMenu;
-      menu.innerHTML = '';
-      for (const s of SPEEDS) {
-        const item = el('button', 'vpe-speed-item', s.toFixed(1) + 'x');
-        item.setAttribute('role', 'menuitemradio');
-        item.dataset.speed = String(s);
-        item.title = s === 1 ? 'Normal speed' : `${s < 1 ? 'Slower' : 'Faster'} - ${s}x`;
-        item.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.setSpeed(s);
-          this.closeSpeedMenu();
-        });
-        menu.appendChild(item);
-        this.ui.speedItems.push(item);
-      }
-    }
-
-    toggleSpeedMenu() {
-      const open = this.ui.speedMenu.hidden;
-      this.ui.speedMenu.hidden = !open;
+    toggleSpeedPanel() {
+      const open = this.ui.speedPanel.hidden;
+      this.ui.speedPanel.hidden = !open;
       this.ui.btnSpeed.classList.toggle('vpe-on', open);
       if (open) {
+        // The panel hangs off the speed button, so lift it by however far the
+        // button sits below the top of the bar. That keeps it clear of the
+        // seek bar instead of clipping its lower edge.
+        const wrap = this.ui.speedWrap.getBoundingClientRect();
+        const bar = this.ui.bar.getBoundingClientRect();
+        this.ui.speedPanel.style.setProperty('--vpe-speed-lift', Math.max(0, Math.round(wrap.top - bar.top)) + 'px');
         this.paintSpeed();
         this.scheduleIdleHide();
       }
     }
 
-    closeSpeedMenu() {
-      this.ui.speedMenu.hidden = true;
+    closeSpeedPanel() {
+      this.ui.speedPanel.hidden = true;
       this.ui.btnSpeed.classList.remove('vpe-on');
+    }
+
+    /* ---------------- position saving ---------------- */
+
+    savingEnabled() {
+      return this.savePositions !== false;
+    }
+
+    toggleSaving() {
+      this.savePositions = !this.savingEnabled();
+      this.paintSave();
+      this.persistSettings();
+      this.showNote(this.savePositions ? 'Position saving on' : 'Position saving off');
     }
 
     toggleKeys() {
@@ -801,6 +884,7 @@
       this.paintPlayState();
       this.paintVolume();
       this.paintSpeed();
+      this.paintSave();
     }
 
     paintTime() {
@@ -868,10 +952,14 @@
     /* ---------------- hover thumbnails ---------------- */
 
     /**
-     * Frame grabs come from a hidden second <video> pointing at the same src,
-     * so the visible one keeps playing untouched. Only positions the main
-     * element has already buffered are grabbed, which means the browser serves
-     * them from its own cache and nothing extra is downloaded.
+     * Preview frames are decoded by a hidden second <video> on the same src, so
+     * the visible element keeps playing undisturbed.
+     *
+     * Two things keep this cheap. The grab waits for the pointer to settle, so
+     * sweeping across the bar does not fire one per step. And a position the
+     * browser has not buffered yet is only fetched up to a fixed budget, so
+     * scrubbing a huge file can never turn into downloading all of it - the
+     * browser range-requests just the chunk around that timestamp.
      */
     thumbStep() {
       const d = this.duration();
@@ -883,8 +971,8 @@
       return clamp(Math.round(t / step) * step, 0, Math.max(0, this.duration() - 0.1));
     }
 
-    isBuffered(t) {
-      const b = this.v.buffered;
+    bufferedAt(media, t) {
+      const b = media.buffered;
       for (let i = 0; i < b.length; i++) {
         if (t >= b.start(i) && t <= b.end(i)) return true;
       }
@@ -892,16 +980,36 @@
     }
 
     ensureThumbVideo() {
-      if (this.thumbVideo || this.thumbBroken) return this.thumbVideo;
+      if (this.thumbVideo) return this.thumbVideo;
       const src = this.v.currentSrc || this.v.src;
       if (!src) return null;
 
+      // This element only decodes frames, it must never be heard. Muting is
+      // enforced rather than merely set: the handler puts it straight back if
+      // anything unmutes it or it ever starts playing, and the attribute is
+      // present so the state survives a src change.
       const t = document.createElement('video');
+      t.setAttribute('muted', '');
       t.muted = true;
+      t.defaultMuted = true;
+      t.volume = 0;
+      t.controls = false;
+      t.autoplay = false;
+      t.disableRemotePlayback = true;
       t.setAttribute('playsinline', '');
       t.setAttribute('preload', 'auto');
       t.setAttribute('aria-hidden', 'true');
-      t.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;top:0';
+      t.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+
+      t.addEventListener('volumechange', () => {
+        if (!t.muted || t.volume !== 0) {
+          t.muted = true;
+          t.volume = 0;
+        }
+      });
+      // Decoding happens by seeking while paused, so any play() is a bug.
+      t.addEventListener('play', () => t.pause());
+
       t.src = src;
       this.ui.stage.appendChild(t);
       this.thumbVideo = t;
@@ -911,119 +1019,125 @@
     requestThumb(t) {
       if (this.duration() <= 0) return;
       const key = this.thumbKey(t);
+      this.previewT = t;
+
       const hit = this.thumbCache.get(key);
       if (hit) {
         this.paintThumb(hit);
         return;
       }
+
       // Never leave a frame from another position sitting under this
-      // position's timestamp. If we have no data yet, show the time alone.
-      if (!this.isBuffered(key)) {
-        this.thumbPending = null;
-        this.clearThumb();
+      // position's timestamp.
+      this.clearThumb();
+      clearTimeout(this.thumbSettle);
+      this.thumbSettle = setTimeout(() => this.grabAt(key), THUMB_SETTLE_MS);
+    }
+
+    grabAt(t) {
+      if (t == null || this.duration() <= 0) return;
+      if (this.thumbCache.has(t)) return;
+      if (this.thumbInflight != null) {
+        this.thumbPending = t; // one grab at a time; this one runs next
         return;
       }
-      if (this.thumbPending !== key && this.thumbInflight !== key) this.thumbPending = key;
-      this.pumpThumbs();
-    }
 
-    paintThumb(entry) {
-      const thumb = this.ui.previewThumb;
-      thumb.style.height = entry.h + 'px';
-      thumb.style.backgroundImage = 'url("' + entry.url + '")';
-      thumb.classList.add('vpe-has-thumb');
-    }
-
-    clearThumb() {
-      const thumb = this.ui.previewThumb;
-      thumb.style.backgroundImage = '';
-      thumb.style.height = ''; // back to the collapsed height, leaving just the time
-      thumb.classList.remove('vpe-has-thumb');
-    }
-
-    pumpThumbs() {
-      if (this.thumbInflight != null || this.thumbPending == null) return;
-      const t = this.thumbPending;
       const tv = this.ensureThumbVideo();
-      if (!tv) {
-        this.thumbPending = null;
-        return;
-      }
+      if (!tv) return;
 
-      this.thumbPending = null;
+      const free = this.bufferedAt(this.v, t) || this.bufferedAt(tv, t);
+      if (!free && this.thumbFetches >= THUMB_FETCH_BUDGET) return;
+
       this.thumbInflight = t;
 
-      const onSeeked = () => {
-        tv.removeEventListener('seeked', onSeeked);
+      const seek = () => {
+        if (this.thumbInflight !== t) return;
         try {
-          if (tv.videoWidth && tv.videoHeight) this.grabThumb(tv, t);
+          // Stay paused across the seek: seeking something that is playing
+          // would blip its audio into the room.
+          tv.pause();
+          tv.muted = true;
+          tv.volume = 0;
+          tv.currentTime = t;
         } catch {
-          this.thumbBroken = true; // canvas tainted (e.g. file://): time only
+          this.finishThumb();
         }
-        this.thumbInflight = null;
-        this.pumpThumbs();
       };
+      // Seeking before metadata is silently dropped, so wait for it on a cold
+      // cache instead of guessing with a timeout.
+      if (tv.readyState >= 1) seek();
+      else tv.addEventListener('loadedmetadata', seek, { once: true });
+      if (!free) this.thumbFetches++;
 
-      // A pending seek can be superseded; settle for whichever we are on.
-      tv.addEventListener('seeked', onSeeked);
-      const guard = setTimeout(() => {
-        if (this.thumbInflight === t) {
-          tv.removeEventListener('seeked', onSeeked);
-          this.thumbInflight = null;
-          this.pumpThumbs();
-        }
-      }, 2500);
-
-      tv.addEventListener('seeked', () => clearTimeout(guard), { once: true });
-      try {
-        tv.currentTime = t;
-      } catch {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
         clearTimeout(guard);
         tv.removeEventListener('seeked', onSeeked);
-        this.thumbInflight = null;
-        this.pumpThumbs();
-      }
+        this.finishThumb();
+      };
+      const onSeeked = () => {
+        if (this.thumbInflight === t) {
+          try {
+            if (tv.videoWidth && tv.videoHeight) this.storeThumb(tv, t);
+          } catch {
+            /* decoder hiccup: leave this position uncached and carry on */
+          }
+        }
+        done();
+      };
+      const guard = setTimeout(done, 4000); // unseekable position, e.g. a bad range
+
+      tv.addEventListener('seeked', onSeeked);
     }
 
-    grabThumb(tv, t) {
-      const W = 160;
-      const H = clamp(Math.round((W * tv.videoHeight) / tv.videoWidth), 68, 200);
+    finishThumb() {
+      this.thumbInflight = null;
+      const next = this.thumbPending;
+      this.thumbPending = null;
+      if (next != null && !this.thumbCache.has(next)) this.grabAt(next);
+    }
 
+    storeThumb(tv, t) {
+      const W = 160;
+      const H = clamp(Math.round((W * tv.videoHeight) / tv.videoWidth), 68, 180);
+
+      // Handed to the preview as a canvas rather than a data URL: a redirect to
+      // another host taints the canvas, and toDataURL would then throw and
+      // disable previews for the rest of the session. Drawing a tainted canvas
+      // into the page is still perfectly legal.
       const canvas = document.createElement('canvas');
       canvas.width = W;
       canvas.height = H;
       canvas.getContext('2d').drawImage(tv, 0, 0, W, H);
 
-      let url;
-      try {
-        url = canvas.toDataURL('image/jpeg', 0.6);
-      } catch {
-        this.thumbBroken = true;
-        return;
-      }
-
-      const entry = { url, h: H };
+      const entry = { canvas, h: H };
       this.thumbCache.set(t, entry);
-      if (this.thumbCache.size > 60) {
+      if (this.thumbCache.size > THUMB_CACHE_MAX) {
         this.thumbCache.delete(this.thumbCache.keys().next().value);
       }
 
       // The pointer may have moved on while this frame was being decoded.
-      if (this.thumbKey(this.previewT) !== t) return;
-
-      this.paintThumb(entry);
+      if (this.thumbKey(this.previewT) === t) this.paintThumb(entry);
     }
 
-    /** Warm the frames around the playhead so hovering there feels instant. */
-    warmThumbs() {
-      if (this.thumbBroken || this.duration() <= 0) return;
-      const t = this.v.currentTime;
-      for (const key of [this.thumbKey(t), this.thumbKey(t + this.thumbStep())]) {
-        if (!this.thumbCache.has(key) && this.isBuffered(key)) {
-          this.thumbPending = key;
-          this.pumpThumbs();
-        }
+    paintThumb(entry) {
+      const c = this.ui.previewThumb;
+      if (c.width !== entry.canvas.width || c.height !== entry.canvas.height) {
+        c.width = entry.canvas.width;
+        c.height = entry.canvas.height;
       }
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.drawImage(entry.canvas, 0, 0);
+      c.style.height = entry.h + 'px';
+    }
+
+    clearThumb() {
+      const c = this.ui.previewThumb;
+      c.style.height = '0px'; // collapses to just the timestamp
+      c.getContext('2d').clearRect(0, 0, c.width, c.height);
     }
 
     paintBuffered() {
@@ -1064,13 +1178,28 @@
 
     paintSpeed() {
       const rate = Math.round(this.v.playbackRate * 100) / 100;
+      const tenths = clamp(Math.round(rate * 10), 1, SPEEDS.length);
       this.ui.btnSpeed.textContent = rate.toFixed(1) + 'x';
-      this.ui.btnSpeed.classList.toggle('vpe-off', rate !== 1);
-      for (const item of this.ui.speedItems) {
-        const on = Math.round(Number(item.dataset.speed) * 100) === Math.round(rate * 100);
-        item.classList.toggle('vpe-on', on);
-        item.setAttribute('aria-checked', on ? 'true' : 'false');
+      this.ui.btnSpeed.classList.toggle('vpe-off', tenths !== 10);
+      this.ui.speedVal.textContent = rate.toFixed(1) + 'x';
+      // Paint the filled part of the track up to the current rate.
+      this.ui.speedSlider.style.setProperty(
+        '--vpe-fill',
+        ((tenths - 1) / (SPEEDS.length - 1)) * 100 + '%'
+      );
+      // Keep the slider in step with the rate however it was changed, but never
+      // fight the pointer while it is being dragged.
+      if (document.activeElement !== this.ui.speedSlider) {
+        this.ui.speedSlider.value = String(tenths);
       }
+    }
+
+    paintSave() {
+      const on = this.savingEnabled();
+      this.ui.btnSave.innerHTML = svg(on ? ICON.saveOn : ICON.saveOff);
+      this.ui.btnSave.classList.toggle('vpe-off', !on);
+      this.ui.btnSave.title = on ? 'Saving position: on  (S)' : 'Saving position: off  (S)';
+      this.ui.btnSave.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
 
     showNote(text) {
@@ -1098,7 +1227,7 @@
       clearTimeout(this.idleTimer);
       this.idleTimer = setTimeout(() => {
         if (this.v.paused || this.v.ended) return; // always show while paused
-        if (this.ui.speedMenu.hidden === false) return;
+        if (this.ui.speedPanel.hidden === false) return;
         if (this.ui.keys.hidden === false) return;
         if (document.fullscreenElement) return; // never hide in fullscreen
         this.ui.ui.classList.add('vpe-idle');
@@ -1111,7 +1240,8 @@
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      if (t === this.ui.volume || t === this.ui.seek) return;
+      // Focused controls keep their native key handling (arrows on the sliders).
+      if (t === this.ui.volume || t === this.ui.seek || t === this.ui.speedSlider) return;
 
       const v = this.v;
       const k = e.key;
@@ -1191,9 +1321,13 @@
         case '/':
           this.toggleKeys();
           return handled();
+        case 's':
+        case 'S':
+          this.toggleSaving();
+          return handled();
         case 'Escape':
-          if (!this.ui.speedMenu.hidden) {
-            this.closeSpeedMenu();
+          if (!this.ui.speedPanel.hidden) {
+            this.closeSpeedPanel();
             return handled();
           }
           if (!this.ui.keys.hidden) {

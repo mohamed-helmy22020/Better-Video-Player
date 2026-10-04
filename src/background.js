@@ -11,6 +11,7 @@ const SETTINGS_KEY = 'vpe:settings';
 const DEFAULT_SETTINGS = {
   enabled: true,
   saveEverySec: 15,
+  savePositions: true,
   speed: 1,
   volume: 1,
   muted: false,
