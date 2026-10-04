@@ -80,6 +80,15 @@ class _Slice:
         self.remaining -= len(data)
         return data
 
+    def close(self):
+        # http.server's do_GET closes whatever send_head returns, so this view
+        # has to forward the close or the handler thread dies with an
+        # AttributeError once a Range response finishes.
+        self._fh.close()
+
+    def seekable(self):
+        return False
+
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000

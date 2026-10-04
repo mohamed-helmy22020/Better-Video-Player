@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Generate a 90s test clip with a burnt-in timestamp, for exercising the player.
+# Generate a 90s silent test clip with a burnt-in timestamp, for exercising the
+# player.  Deliberately carries no audio track: a tone playing for 90 seconds
+# while you scrub around is tiresome, and nothing here needs sound.
 #   ./tools/make_sample_video.sh
 # Result: tmp/movie.mp4
 set -euo pipefail
@@ -24,9 +26,8 @@ fi
 
 ffmpeg -y -hide_banner -loglevel error \
   -f lavfi -i "testsrc2=size=854x480:rate=25:duration=90" \
-  -f lavfi -i "sine=frequency=440:duration=90" \
   -vf "drawtext=fontfile=${font}:text='%{pts\\:hms}':fontsize=110:fontcolor=white:borderw=5:bordercolor=black:x=(w-text_w)/2:y=(h-text_h)/2" \
   -c:v libx264 -preset veryfast -crf 30 -pix_fmt yuv420p -profile:v baseline \
-  -c:a aac -b:a 64k -shortest "$out"
+  -an "$out"
 
 echo "wrote $out ($(du -h "$out" | cut -f1))"
