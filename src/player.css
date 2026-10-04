@@ -113,12 +113,26 @@ html.vpe-page .vpe-stage.vpe-idle video {
   cursor: none;
 }
 
+/* vpe-idle is the timer: nothing moved for long enough. vpe-tucked is the
+   pointer: it is not down by the bar, so the controls stay out of the way even
+   though the mouse has just moved.
+
+   The centre play/pause badge is left out of the tucked list on purpose. It is
+   the way back into a paused video and it only exists while paused, so there is
+   no picture underneath it worth uncovering. */
 html.vpe-page .vpe-stage.vpe-idle .vpe-bar,
 html.vpe-page .vpe-stage.vpe-idle .vpe-center,
 html.vpe-page .vpe-stage.vpe-idle .vpe-preview,
-html.vpe-page .vpe-stage.vpe-idle .vpe-keys {
+html.vpe-page .vpe-stage.vpe-idle .vpe-keys,
+html.vpe-page .vpe-stage.vpe-tucked .vpe-bar {
   opacity: 0;
   pointer-events: none;
+}
+
+/* Slide the bar a little further out rather than only fading it, so it reads as
+   put away rather than broken. */
+html.vpe-page .vpe-stage.vpe-tucked .vpe-bar {
+  transform: translateY(10px);
 }
 
 /* ----------------------------------------------------------- progress bar */

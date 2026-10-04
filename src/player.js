@@ -32,6 +32,11 @@
   // pointermove, key press or focus wakes them again.
   const IDLE_HIDE_MS = 5000;
 
+  // How far above the control bar the pointer has to be before the controls
+  // count as "away". They appear a little before the pointer is actually on
+  // top of them, so reaching for them does not need to be exact.
+  const ZONE_MARGIN = 30;
+
   // Hover previews. The settle delay stops a sweep across the bar from firing
   // a grab (and a range request) at every step; the budget caps how many
   // genuinely uncached positions we are willing to pull down per page.
@@ -421,6 +426,11 @@
       this.dragging = false;
       this.suppressSeekPaint = false;
       this.idleTimer = 0;
+      this.pointerNear = false;
+      this.zoneTop = null;
+      this.seekTop = 0;
+      this.seekBottom = 0;
+      this.lastPointer = null;
 
       this.thumbCache = new Map();
       this.thumbVideo = null;
@@ -510,6 +520,7 @@
         this.dragging = true;
         ui.seek.classList.add('vpe-dragging');
         this.wake();
+        this.paintChrome();
         this.paintSeek(e.clientX, true);
         // Capture keeps the drag alive if the pointer leaves the bar, but it
         // is best-effort: it throws for stale or synthetic pointer ids.
@@ -533,6 +544,7 @@
         if (!this.dragging) return;
         this.dragging = false;
         ui.seek.classList.remove('vpe-dragging');
+        this.paintChrome();
         try {
           ui.seek.releasePointerCapture(e.pointerId);
         } catch {
@@ -635,6 +647,18 @@
       });
       document.addEventListener('fullscreenchange', () => {
         ui.btnFs.innerHTML = svg(document.fullscreenElement ? ICON.fsExit : ICON.fsEnter);
+        // The bar moves with the viewport, so the reveal strip has to be
+        // measured again and the pointer re-tested against it: after the switch
+        // the cursor is usually nowhere near where the bar now is.
+        const rezone = () => {
+          this.measureZone();
+          const p = this.lastPointer;
+          this.setPointerNearControls(!!p && p.y >= this.zoneTop);
+        };
+        rezone();
+        // Fullscreen can settle its layout a frame late, so measure once more
+        // when the new geometry is definitely in place.
+        requestAnimationFrame(rezone);
         // Show the controls straight after the switch, then let the normal
         // idle timer take them away again.
         this.wake();
@@ -662,13 +686,36 @@
       for (const evt of ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'focusin']) {
         ui.stage.addEventListener(evt, () => this.wake(), { passive: true });
       }
+
+      /* --- reveal the controls only near the bottom --- */
+      const track = (e) => {
+        this.lastPointer = { x: e.clientX, y: e.clientY };
+        this.setPointerNearControls(e.clientY >= this.zoneTop);
+      };
+      // pointermove covers a mouse; pointerdown is what a tap or a touch
+      // produces, and there is no hover to rely on there.
+      ui.stage.addEventListener('pointermove', track, { passive: true });
+      ui.stage.addEventListener('pointerdown', track, { passive: true });
       // On the stage, not on .vpe-ui: .vpe-ui is pointer-events: none and so
       // never sees a pointerleave at all.
-      ui.stage.addEventListener('pointerleave', () => this.scheduleIdleHide());
+      ui.stage.addEventListener(
+        'pointerleave',
+        () => {
+          this.setPointerNearControls(false);
+          this.scheduleIdleHide();
+        },
+        { passive: true }
+      );
+      window.addEventListener('resize', () => this.measureZone(), { passive: true });
 
       /* --- close the speed slider on outside click --- */
       document.addEventListener('pointerdown', (e) => {
-        if (this.ui.speedPanel.hidden === false && !e.target.closest('.vpe-speed-wrap')) {
+        // The target is not always an Element: a pointerdown dispatched at the
+        // document itself, or delivered while a capture is being released,
+        // arrives with a target that has no closest(). Without this guard the
+        // handler throws and the panel never closes.
+        const t = e.target instanceof Element ? e.target : null;
+        if (this.ui.speedPanel.hidden === false && !(t && t.closest('.vpe-speed-wrap'))) {
           this.closeSpeedPanel();
         }
       });
@@ -854,13 +901,15 @@
         const bar = this.ui.bar.getBoundingClientRect();
         this.ui.speedPanel.style.setProperty('--vpe-speed-lift', Math.max(0, Math.round(wrap.top - bar.top)) + 'px');
         this.paintSpeed();
-        this.scheduleIdleHide();
       }
+      this.paintChrome();
+      this.scheduleIdleHide();
     }
 
     closeSpeedPanel() {
       this.ui.speedPanel.hidden = true;
       this.ui.btnSpeed.classList.remove('vpe-on');
+      this.paintChrome();
     }
 
     /* ---------------- position saving ---------------- */
@@ -880,6 +929,7 @@
       const open = this.ui.keys.hidden;
       this.ui.keys.hidden = !open;
       this.ui.btnKeys.classList.toggle('vpe-on', open);
+      this.paintChrome();
       this.scheduleIdleHide();
     }
 
@@ -892,6 +942,10 @@
       this.paintVolume();
       this.paintSpeed();
       this.paintSave();
+      // Re-measured here as well as on resize: the strips are cached, and this
+      // is where the layout has just settled after the UI was built.
+      this.measureZone();
+      this.paintChrome();
     }
 
     paintTime() {
@@ -1224,6 +1278,62 @@
     }
 
     /* ---------------- idle ---------------- */
+
+    /**
+     * How far the tucked slide has carried the bar right now. The rects below
+     * include it, so they have to have it taken back out or every measurement
+     * depends on where the slide happens to be in its animation.
+     */
+    barShift() {
+      const t = getComputedStyle(this.ui.bar).transform;
+      return t && t !== 'none' ? new DOMMatrixReadOnly(t).m42 : 0;
+    }
+
+    /** Cache the two strips the pointer is tested against. */
+    measureZone() {
+      // The slide only ever translates downwards, so taking it back out leaves
+      // the laid-out position no matter where the animation had got to.
+      const shift = this.barShift();
+      const bar = this.ui.bar.getBoundingClientRect();
+      const seek = this.ui.seek.getBoundingClientRect();
+      this.zoneTop = Math.max(0, Math.round(bar.top - shift) - ZONE_MARGIN);
+      this.seekTop = seek.top - shift;
+      this.seekBottom = seek.bottom - shift;
+    }
+
+    setPointerNearControls(near) {
+      if (this.pointerNear === near) return;
+      this.pointerNear = near;
+      this.paintChrome();
+      // While tucked the bar is pointer-events: none, so the seek bar never saw
+      // the pointer arrive and the first hover after it appeared produced no
+      // preview. Re-apply that hover here.
+      if (near) this.resumeSeekHover();
+      else this.hidePreview();
+    }
+
+    /** Put back the seek hover that the untouchable bar could not receive. */
+    resumeSeekHover() {
+      const p = this.lastPointer;
+      if (!p || this.dragging || this.duration() <= 0) return;
+      if (p.y < this.seekTop || p.y > this.seekBottom) return;
+      this.showPreview(p.x, this.timeFromX(p.x));
+    }
+
+    /**
+     * The controls are shown only while the pointer is down by the bar, so
+     * moving the mouse across the picture leaves the screen clear. Dragging the
+     * seek bar, the speed slider and the shortcut list all need them to stay
+     * put regardless of where the pointer has wandered to.
+     */
+    paintChrome() {
+      const show =
+        this.pointerNear ||
+        this.dragging ||
+        this.ui.speedPanel.hidden === false ||
+        this.ui.keys.hidden === false;
+      this.ui.stage.classList.toggle('vpe-tucked', !show);
+    }
 
     wake() {
       this.ui.stage.classList.remove('vpe-idle');
