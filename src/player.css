@@ -111,6 +111,7 @@ html.vpe-page .vpe-ui.vpe-idle {
 
 html.vpe-page .vpe-ui.vpe-idle .vpe-bar,
 html.vpe-page .vpe-ui.vpe-idle .vpe-center,
+html.vpe-page .vpe-ui.vpe-idle .vpe-preview,
 html.vpe-page .vpe-ui.vpe-idle .vpe-keys {
   opacity: 0;
   pointer-events: none;
@@ -200,24 +201,48 @@ html.vpe-page .vpe-bar.vpe-stalled .vpe-knob {
   50% { opacity: 1; }
 }
 
-html.vpe-page .vpe-tip {
+/* ------------------------------------------------- hover preview (scrub) */
+
+html.vpe-page .vpe-preview {
   position: absolute;
-  bottom: 24px;
-  transform: translateX(-50%);
-  padding: 3px 8px;
-  border-radius: 5px;
-  background: rgba(0, 0, 0, 0.82);
+  width: 168px;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgba(10, 10, 12, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  transform: translateX(-50%);
   opacity: 0;
-  transition: opacity 0.12s ease;
+  visibility: hidden;
+  transition: opacity 0.13s ease;
   pointer-events: none;
+  z-index: 5;
 }
 
-html.vpe-page .vpe-tip.vpe-visible {
+html.vpe-page .vpe-preview.vpe-visible {
   opacity: 1;
+  visibility: visible;
+}
+
+/* Collapses to nothing until a frame is available, so unbuffered positions
+   show just the timestamp instead of a big empty box. */
+html.vpe-page .vpe-thumb {
+  width: 160px;
+  height: 0;
+  border-radius: 5px;
+  background-color: #000;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  transition: height 0.1s ease;
+}
+
+html.vpe-page .vpe-prevtime {
+  padding: 5px 2px 1px;
+  text-align: center;
+  color: #fff;
+  font: 600 12.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ------------------------------------------------------------ button row */

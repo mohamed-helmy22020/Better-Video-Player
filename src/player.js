@@ -222,9 +222,14 @@
     const buffered = el('div', 'vpe-buf');
     const played = el('div', 'vpe-played');
     const knob = el('div', 'vpe-knob');
-    const tip = el('div', 'vpe-tip');
 
-    seek.append(buffered, played, knob, tip);
+    seek.append(buffered, played, knob);
+
+    /* ---- hover preview: thumbnail + time ---- */
+    const preview = el('div', 'vpe-preview');
+    const previewThumb = el('div', 'vpe-thumb');
+    const previewTime = el('div', 'vpe-prevtime', '0:00');
+    preview.append(previewThumb, previewTime);
 
     /* ---- button row ---- */
     const row = el('div', 'vpe-row');
@@ -298,7 +303,7 @@
     note.hidden = true;
 
     const ui = el('div', 'vpe-ui');
-    ui.append(center, bar, keys, note);
+    ui.append(center, preview, bar, keys, note);
     stage.appendChild(ui);
 
     return {
@@ -309,7 +314,9 @@
       buffered,
       played,
       knob,
-      tip,
+      preview,
+      previewThumb,
+      previewTime,
       time,
       bar,
       row,
@@ -349,6 +356,13 @@
       this.suppressSeekPaint = false;
       this.idleTimer = 0;
 
+      this.thumbCache = new Map();
+      this.thumbVideo = null;
+      this.thumbPending = null;
+      this.thumbInflight = null;
+      this.thumbBroken = false;
+      this.previewT = 0;
+
       this.savePosition = debounce(() => this.persist(), 400);
       this.pushSettings = debounce(() => this.persistSettings(), 600);
       this.buildSpeedMenu();
@@ -374,6 +388,7 @@
         () => {
           this.restore();
           this.paintAll();
+          this.scheduleWarm();
         },
         { once: true }
       );
@@ -382,7 +397,16 @@
       if (v.readyState >= 1) {
         this.restore();
         this.paintAll();
+        this.scheduleWarm();
       }
+    }
+
+    /** Grab preview frames around the playhead when the browser is idle. */
+    scheduleWarm() {
+      clearTimeout(this.warmTimer);
+      const run = () => this.warmThumbs();
+      if (typeof requestIdleCallback === 'function') this.idleHandle = requestIdleCallback(run, { timeout: 2500 });
+      else this.warmTimer = setTimeout(run, 1200);
     }
 
     bind() {
@@ -429,17 +453,25 @@
       ui.seek.addEventListener('pointerdown', (e) => {
         if (this.duration() <= 0) return;
         this.dragging = true;
-        ui.seek.setPointerCapture(e.pointerId);
         ui.seek.classList.add('vpe-dragging');
         this.wake();
         this.paintSeek(e.clientX, true);
+        // Capture keeps the drag alive if the pointer leaves the bar, but it
+        // is best-effort: it throws for stale or synthetic pointer ids.
+        try {
+          ui.seek.setPointerCapture(e.pointerId);
+        } catch {
+          /* drag still works, it just stops at the bar edge */
+        }
       });
+      // Hover only previews the target: the playhead stays where it is and the
+      // progress bar does not move. Once a drag is in progress it has to track.
       ui.seek.addEventListener('pointermove', (e) => {
         if (this.duration() <= 0) return;
-        this.paintSeek(e.clientX, true);
+        this.paintSeek(e.clientX, this.dragging);
       });
       ui.seek.addEventListener('pointerleave', () => {
-        this.hideTip();
+        this.hidePreview();
         if (!this.dragging) this.paintTime();
       });
       const endDrag = (e) => {
@@ -792,25 +824,206 @@
       return ratio * this.duration();
     }
 
-    paintSeek(clientX, showTip) {
+    /**
+     * Hover feedback. With `commit` false nothing about the playhead moves:
+     * the progress bar, knob and time readout stay on the real position and
+     * only the floating preview follows the cursor. `commit` is true while
+     * dragging, where the bar has to track the pointer.
+     */
+    paintSeek(clientX, commit) {
       const d = this.duration();
       if (d <= 0) return;
       const t = this.timeFromX(clientX);
       const pct = (t / d) * 100;
-      this.ui.played.style.width = pct + '%';
-      this.ui.knob.style.left = pct + '%';
-      if (showTip) this.showTip(t, pct);
+
+      if (commit) {
+        this.ui.played.style.width = pct + '%';
+        this.ui.knob.style.left = pct + '%';
+      }
+      this.showPreview(clientX, t);
     }
 
-    showTip(t, pct) {
-      const tip = this.ui.tip;
-      tip.textContent = fmt(t);
-      tip.style.left = clamp(pct, 5, 95) + '%';
-      tip.classList.add('vpe-visible');
+    showPreview(clientX, t) {
+      const box = this.ui.preview;
+      box.classList.add('vpe-visible');
+      this.ui.previewTime.textContent = fmt(t);
+      this.previewT = t;
+
+      // Keep the box inside the stage, and park it just above the seek bar.
+      const stageRect = this.ui.stage.getBoundingClientRect();
+      const seekRect = this.ui.seek.getBoundingClientRect();
+      const halfWidth = box.offsetWidth / 2 || 84;
+      const x = clamp(clientX - stageRect.left, halfWidth + 4, stageRect.width - halfWidth - 4);
+      box.style.left = x + 'px';
+      box.style.bottom = Math.max(8, stageRect.bottom - seekRect.top + 6) + 'px';
+
+      this.requestThumb(t);
     }
 
-    hideTip() {
-      this.ui.tip.classList.remove('vpe-visible');
+    hidePreview() {
+      this.ui.preview.classList.remove('vpe-visible');
+      this.clearThumb();
+    }
+
+    /* ---------------- hover thumbnails ---------------- */
+
+    /**
+     * Frame grabs come from a hidden second <video> pointing at the same src,
+     * so the visible one keeps playing untouched. Only positions the main
+     * element has already buffered are grabbed, which means the browser serves
+     * them from its own cache and nothing extra is downloaded.
+     */
+    thumbStep() {
+      const d = this.duration();
+      return d > 0 ? Math.max(2, Math.ceil(d / 40)) : 5; // ~40 grabs per video
+    }
+
+    thumbKey(t) {
+      const step = this.thumbStep();
+      return clamp(Math.round(t / step) * step, 0, Math.max(0, this.duration() - 0.1));
+    }
+
+    isBuffered(t) {
+      const b = this.v.buffered;
+      for (let i = 0; i < b.length; i++) {
+        if (t >= b.start(i) && t <= b.end(i)) return true;
+      }
+      return false;
+    }
+
+    ensureThumbVideo() {
+      if (this.thumbVideo || this.thumbBroken) return this.thumbVideo;
+      const src = this.v.currentSrc || this.v.src;
+      if (!src) return null;
+
+      const t = document.createElement('video');
+      t.muted = true;
+      t.setAttribute('playsinline', '');
+      t.setAttribute('preload', 'auto');
+      t.setAttribute('aria-hidden', 'true');
+      t.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;top:0';
+      t.src = src;
+      this.ui.stage.appendChild(t);
+      this.thumbVideo = t;
+      return t;
+    }
+
+    requestThumb(t) {
+      if (this.duration() <= 0) return;
+      const key = this.thumbKey(t);
+      const hit = this.thumbCache.get(key);
+      if (hit) {
+        this.paintThumb(hit);
+        return;
+      }
+      // Never leave a frame from another position sitting under this
+      // position's timestamp. If we have no data yet, show the time alone.
+      if (!this.isBuffered(key)) {
+        this.thumbPending = null;
+        this.clearThumb();
+        return;
+      }
+      if (this.thumbPending !== key && this.thumbInflight !== key) this.thumbPending = key;
+      this.pumpThumbs();
+    }
+
+    paintThumb(entry) {
+      const thumb = this.ui.previewThumb;
+      thumb.style.height = entry.h + 'px';
+      thumb.style.backgroundImage = 'url("' + entry.url + '")';
+      thumb.classList.add('vpe-has-thumb');
+    }
+
+    clearThumb() {
+      const thumb = this.ui.previewThumb;
+      thumb.style.backgroundImage = '';
+      thumb.style.height = ''; // back to the collapsed height, leaving just the time
+      thumb.classList.remove('vpe-has-thumb');
+    }
+
+    pumpThumbs() {
+      if (this.thumbInflight != null || this.thumbPending == null) return;
+      const t = this.thumbPending;
+      const tv = this.ensureThumbVideo();
+      if (!tv) {
+        this.thumbPending = null;
+        return;
+      }
+
+      this.thumbPending = null;
+      this.thumbInflight = t;
+
+      const onSeeked = () => {
+        tv.removeEventListener('seeked', onSeeked);
+        try {
+          if (tv.videoWidth && tv.videoHeight) this.grabThumb(tv, t);
+        } catch {
+          this.thumbBroken = true; // canvas tainted (e.g. file://): time only
+        }
+        this.thumbInflight = null;
+        this.pumpThumbs();
+      };
+
+      // A pending seek can be superseded; settle for whichever we are on.
+      tv.addEventListener('seeked', onSeeked);
+      const guard = setTimeout(() => {
+        if (this.thumbInflight === t) {
+          tv.removeEventListener('seeked', onSeeked);
+          this.thumbInflight = null;
+          this.pumpThumbs();
+        }
+      }, 2500);
+
+      tv.addEventListener('seeked', () => clearTimeout(guard), { once: true });
+      try {
+        tv.currentTime = t;
+      } catch {
+        clearTimeout(guard);
+        tv.removeEventListener('seeked', onSeeked);
+        this.thumbInflight = null;
+        this.pumpThumbs();
+      }
+    }
+
+    grabThumb(tv, t) {
+      const W = 160;
+      const H = clamp(Math.round((W * tv.videoHeight) / tv.videoWidth), 68, 200);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      canvas.getContext('2d').drawImage(tv, 0, 0, W, H);
+
+      let url;
+      try {
+        url = canvas.toDataURL('image/jpeg', 0.6);
+      } catch {
+        this.thumbBroken = true;
+        return;
+      }
+
+      const entry = { url, h: H };
+      this.thumbCache.set(t, entry);
+      if (this.thumbCache.size > 60) {
+        this.thumbCache.delete(this.thumbCache.keys().next().value);
+      }
+
+      // The pointer may have moved on while this frame was being decoded.
+      if (this.thumbKey(this.previewT) !== t) return;
+
+      this.paintThumb(entry);
+    }
+
+    /** Warm the frames around the playhead so hovering there feels instant. */
+    warmThumbs() {
+      if (this.thumbBroken || this.duration() <= 0) return;
+      const t = this.v.currentTime;
+      for (const key of [this.thumbKey(t), this.thumbKey(t + this.thumbStep())]) {
+        if (!this.thumbCache.has(key) && this.isBuffered(key)) {
+          this.thumbPending = key;
+          this.pumpThumbs();
+        }
+      }
     }
 
     paintBuffered() {
