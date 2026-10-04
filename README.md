@@ -39,6 +39,11 @@ other page on the web is left completely untouched.
   bar only follows your pointer once you press and drag.
 - **Picture-in-picture** and **fullscreen**, plus click the picture to play or
   pause and double-click for fullscreen.
+- **The controls get out of the way.** After 5 seconds without moving the mouse
+  the bar, the centre button and the cursor all fade out; the first nudge brings
+  them straight back. This works the same in fullscreen. They deliberately stay
+  put while the video is paused, while the speed slider is open and while the
+  shortcut list is showing, so there is always a way to reach what you need.
 - **Keyboard shortcuts** for everything: frame stepping, digit jumps, volume,
   mute, speed, saving.
 - **Nothing is uploaded or downloaded.** No analytics, no remote code, and the
@@ -84,6 +89,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Speed | `-` / `1.0x` / `+` group. Click the middle button for a horizontal slider from `0.1x` to `2.0x` and drag it; the `-` and `+` buttons move it by `0.1` each. Also `<` / `>` |
 | Save position | Button, or `S`. Dims when off; switching it off stops new positions being written without deleting the ones already saved |
 | Shortcut list | `?` button, or `?` |
+| Auto-hide | Controls and the mouse cursor fade out 5 seconds after the pointer stops moving, in fullscreen too. Any mouse move, key press or click brings them back |
 
 ### Keyboard shortcuts
 

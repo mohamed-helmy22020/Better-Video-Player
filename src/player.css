@@ -105,14 +105,18 @@ html.vpe-page .vpe-bar {
   z-index: 4;
 }
 
-html.vpe-page .vpe-ui.vpe-idle {
+/* The idle class goes on the stage, not on .vpe-ui: .vpe-ui is
+   pointer-events: none, so a cursor declared there never takes effect - the
+   pointer would resolve against the <video> underneath instead. */
+html.vpe-page .vpe-stage.vpe-idle,
+html.vpe-page .vpe-stage.vpe-idle video {
   cursor: none;
 }
 
-html.vpe-page .vpe-ui.vpe-idle .vpe-bar,
-html.vpe-page .vpe-ui.vpe-idle .vpe-center,
-html.vpe-page .vpe-ui.vpe-idle .vpe-preview,
-html.vpe-page .vpe-ui.vpe-idle .vpe-keys {
+html.vpe-page .vpe-stage.vpe-idle .vpe-bar,
+html.vpe-page .vpe-stage.vpe-idle .vpe-center,
+html.vpe-page .vpe-stage.vpe-idle .vpe-preview,
+html.vpe-page .vpe-stage.vpe-idle .vpe-keys {
   opacity: 0;
   pointer-events: none;
 }

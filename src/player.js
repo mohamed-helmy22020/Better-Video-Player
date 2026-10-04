@@ -28,7 +28,9 @@
   const SEEK_STEP = 5; // arrow keys
   const SKIP_STEP = 10; // J / L
   const FRAME_STEP = 1 / 25; // , / .
-  const IDLE_HIDE_MS = 2600;
+  // How long the pointer may sit still before the controls fade out. Any
+  // pointermove, key press or focus wakes them again.
+  const IDLE_HIDE_MS = 5000;
 
   // Hover previews. The settle delay stops a sweep across the bar from firing
   // a grab (and a range request) at every step; the budget caps how many
@@ -633,6 +635,9 @@
       });
       document.addEventListener('fullscreenchange', () => {
         ui.btnFs.innerHTML = svg(document.fullscreenElement ? ICON.fsExit : ICON.fsEnter);
+        // Show the controls straight after the switch, then let the normal
+        // idle timer take them away again.
+        this.wake();
       });
 
       ui.btnKeys.addEventListener('click', (e) => {
@@ -657,7 +662,9 @@
       for (const evt of ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'focusin']) {
         ui.stage.addEventListener(evt, () => this.wake(), { passive: true });
       }
-      ui.ui.addEventListener('pointerleave', () => this.scheduleIdleHide());
+      // On the stage, not on .vpe-ui: .vpe-ui is pointer-events: none and so
+      // never sees a pointerleave at all.
+      ui.stage.addEventListener('pointerleave', () => this.scheduleIdleHide());
 
       /* --- close the speed slider on outside click --- */
       document.addEventListener('pointerdown', (e) => {
@@ -1219,7 +1226,7 @@
     /* ---------------- idle ---------------- */
 
     wake() {
-      this.ui.ui.classList.remove('vpe-idle');
+      this.ui.stage.classList.remove('vpe-idle');
       this.scheduleIdleHide();
     }
 
@@ -1229,8 +1236,7 @@
         if (this.v.paused || this.v.ended) return; // always show while paused
         if (this.ui.speedPanel.hidden === false) return;
         if (this.ui.keys.hidden === false) return;
-        if (document.fullscreenElement) return; // never hide in fullscreen
-        this.ui.ui.classList.add('vpe-idle');
+        this.ui.stage.classList.add('vpe-idle');
       }, IDLE_HIDE_MS);
     }
 
