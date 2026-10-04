@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Better Video Player</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1>Better Video Player</h1>
+
+    <label class="row toggle">
+      <span>Use the custom player</span>
+      <input type="checkbox" id="enabled" />
+    </label>
+
+    <label class="row">
+      <span>Default speed</span>
+      <select id="speed"></select>
+    </label>
+
+    <label class="row">
+      <span>Save position every</span>
+      <select id="interval">
+        <option value="5">5 seconds</option>
+        <option value="10">10 seconds</option>
+        <option value="15">15 seconds</option>
+        <option value="30">30 seconds</option>
+        <option value="60">60 seconds</option>
+      </select>
+    </label>
+
+    <div class="divider"></div>
+
+    <div class="row">
+      <span id="count">Checking saved positions...</span>
+      <button id="clear" class="danger" disabled>Clear all</button>
+    </div>
+
+    <p class="hint">
+      Works on tabs that point straight at a video file (mp4, webm, mkv, mov, avi...).
+      To resume local files too, enable <em>Allow access to file URLs</em> on the
+      extension details page in <code>brave://extensions</code>.
+    </p>
+
+    <p class="status" id="status" hidden></p>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

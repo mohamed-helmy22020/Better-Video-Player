@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>harness</title>
+
+    <!--
+      Dev-only harness. Loads the real src/player.css + src/identity.js +
+      src/player.js in a normal tab, with the extension APIs stubbed, so the
+      player can be iterated on without reloading the unpacked extension.
+
+      Point it at any video with ?src=<url>, e.g.
+        harness.html?src=http://127.0.0.1:8731/tmp/movie.mp4
+        harness.html?resume=32        pre-seed a saved position of 32s
+        harness.html?speed=0.5        start at half speed
+    -->
+    <script>
+      (function () {
+        const q = new URLSearchParams(location.search);
+        const SRC = q.get('src') || '../../tmp/movie.mp4';
+
+        // Minimal stand-in for the extension APIs the content script uses.
+        const P = 'vpex.';
+        window.chrome = {
+          runtime: {
+            lastError: undefined,
+            sendMessage(msg, cb) {
+              const reply =
+                msg && msg.type === 'vpe:probe' ? { ok: true, size: 9314159 } : { ok: true };
+              if (typeof cb === 'function') cb(reply);
+              return Promise.resolve(reply);
+            },
+          },
+          storage: {
+            local: {
+              get(keys) {
+                const list =
+                  keys === null || keys === undefined
+                    ? Object.keys(localStorage)
+                        .filter((k) => k.startsWith(P))
+                        .map((k) => k.slice(P.length))
+                    : Array.isArray(keys) ? keys : [keys];
+                const out = {};
+                for (const k of list) {
+                  const raw = localStorage.getItem(P + k);
+                  if (raw !== null) out[k] = JSON.parse(raw);
+                }
+                return Promise.resolve(out);
+              },
+              set(obj) {
+                for (const [k, v] of Object.entries(obj)) localStorage.setItem(P + k, JSON.stringify(v));
+                return Promise.resolve();
+              },
+              remove(keys) {
+                for (const k of Array.isArray(keys) ? keys : [keys]) localStorage.removeItem(P + k);
+                return Promise.resolve();
+              },
+            },
+          },
+        };
+
+        // The harness page itself is not a .mp4 URL, so feed the player the
+        // identity of SRC instead.
+        const fileName = SRC.split('/').pop().split('?')[0].toLowerCase();
+        globalThis.__VPE_HARNESS_SRC__ = SRC;
+        globalThis.__VPE_HARNESS_KEY__ = 'vpe:pos:' + fileName + '|9314159';
+
+        const seeded = {};
+        if (q.has('resume')) {
+          seeded[globalThis.__VPE_HARNESS_KEY__] = { t: Number(q.get('resume')), d: 90, name: fileName, size: 9314159 };
+        }
+        if (q.has('speed') || q.has('resume')) {
+          seeded['vpe:settings'] = {
+            enabled: true,
+            saveEverySec: 15,
+            speed: Number(q.get('speed') || 1),
+            volume: 1,
+            muted: false,
+          };
+        }
+        for (const [k, v] of Object.entries(seeded)) localStorage.setItem(P + k, JSON.stringify(v));
+
+        // Build the document the way a bare video URL does (Brave creates the
+        // <video> plus its own control strip), so player.js runs through the
+        // same document_start -> MutationObserver path as the real thing.
+        const v = document.createElement('video');
+        v.setAttribute('name', 'media');
+        v.setAttribute('controls', '');
+        v.src = SRC;
+        const controls = document.createElement('div');
+        controls.id = 'media-controls';
+        document.documentElement.append(v, controls);
+      })();
+    </script>
+
+    <link rel="stylesheet" href="../../src/player.css" />
+    <script src="../../src/identity.js"></script>
+    <script>
+      const ID = globalThis.__VPE_ID__;
+      ID.isDirectVideo = () => true;
+      ID.fileNameOf = () => globalThis.__VPE_HARNESS_SRC__.split('/').pop().split('?')[0].toLowerCase();
+    </script>
+    <script src="../../src/player.js"></script>
+  </head>
+  <body></body>
+</html>

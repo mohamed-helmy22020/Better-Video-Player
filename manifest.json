@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "Better Video Player",
+  "version": "1.0.0",
+  "description": "Replaces the browser's bare video page with a proper player: 0.1x-2.0x speed control, buffered progress bar, keyboard shortcuts and resume-where-you-stopped.",
+
+  "minimum_chrome_version": "104",
+
+  "permissions": ["storage"],
+
+  "host_permissions": ["http://*/*", "https://*/*"],
+
+  "background": {
+    "service_worker": "src/background.js"
+  },
+
+  "action": {
+    "default_title": "Better Video Player",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*", "file:///*"],
+      "include_globs": [
+        "*.mp4*", "*.MP4*", "*.m4v*", "*.M4V*", "*.webm*", "*.WEBM*",
+        "*.mkv*", "*.MKV*", "*.mov*", "*.MOV*", "*.avi*", "*.AVI*",
+        "*.ogv*", "*.OGV*", "*.flv*", "*.FLV*", "*.wmv*", "*.WMV*",
+        "*.mpeg*", "*.MPEG*", "*.mpg*", "*.MPG*", "*.m2ts*", "*.M2TS*",
+        "*.mts*", "*.MTS*", "*.ts*", "*.TS*", "*.3gp*", "*.3GP*",
+        "*.3g2*", "*.3G2*", "*.f4v*", "*.F4V*", "*.mxf*", "*.MXF*",
+        "*.divx*", "*.DIVX*", "*.asf*", "*.ASF*", "*.vob*", "*.VOB*",
+        "*.rmvb*", "*.RMVB*", "*.rm*", "*.RM*"
+      ],
+      "js": ["src/identity.js", "src/player.js"],
+      "css": ["src/player.css"],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ]
+}

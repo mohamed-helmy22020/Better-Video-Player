@@ -1,0 +1,462 @@
+/* Better Video Player - injected UI */
+
+html.vpe-page,
+html.vpe-page body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+}
+
+html.vpe-page video::-webkit-media-controls,
+html.vpe-page video::-webkit-media-controls-enclosure,
+html.vpe-page video::-webkit-media-controls-panel,
+html.vpe-page video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  opacity: 0 !important;
+}
+
+/* ---------------------------------------------------------------- stage */
+
+html.vpe-page .vpe-stage {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html.vpe-page .vpe-stage video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  display: block;
+  outline: none;
+}
+
+html.vpe-page .vpe-stage:fullscreen {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+html.vpe-page .vpe-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  color: #fff;
+  --vpe-accent: #4c8dff;
+}
+
+html.vpe-page .vpe-ui [hidden] {
+  display: none !important;
+}
+
+/* -------------------------------------------------------- centre button */
+
+html.vpe-page .vpe-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 78px;
+  height: 78px;
+  padding: 22px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 3;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+html.vpe-page .vpe-center:hover {
+  transform: translate(-50%, -50%) scale(1.07);
+  background: rgba(0, 0, 0, 0.7);
+}
+
+html.vpe-page .vpe-center:active {
+  transform: translate(-50%, -50%) scale(0.96);
+}
+
+/* ------------------------------------------------------------- bar shell */
+
+html.vpe-page .vpe-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 22px 12px 10px;
+  pointer-events: auto;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.55) 55%, transparent 100%);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  z-index: 4;
+}
+
+html.vpe-page .vpe-ui.vpe-idle {
+  cursor: none;
+}
+
+html.vpe-page .vpe-ui.vpe-idle .vpe-bar,
+html.vpe-page .vpe-ui.vpe-idle .vpe-center,
+html.vpe-page .vpe-ui.vpe-idle .vpe-keys {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ----------------------------------------------------------- progress bar */
+
+html.vpe-page .vpe-seek {
+  position: relative;
+  height: 22px;
+  margin-bottom: 4px;
+  cursor: pointer;
+  outline: none;
+  touch-action: none;
+}
+
+html.vpe-page .vpe-seek::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  background: rgba(255, 255, 255, 0.26);
+  border-radius: 2px;
+}
+
+html.vpe-page .vpe-buf {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+}
+
+html.vpe-page .vpe-buf i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.36);
+  border-radius: 2px;
+}
+
+html.vpe-page .vpe-played {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  width: 0;
+  background: var(--vpe-accent);
+  border-radius: 2px;
+}
+
+html.vpe-page .vpe-knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  pointer-events: none;
+}
+
+html.vpe-page .vpe-seek:hover .vpe-knob,
+html.vpe-page .vpe-seek:focus-visible .vpe-knob,
+html.vpe-page .vpe-seek.vpe-dragging .vpe-knob {
+  opacity: 1;
+  transform: scale(1);
+}
+
+html.vpe-page .vpe-bar.vpe-stalled .vpe-knob {
+  opacity: 1;
+  animation: vpe-pulse 1s ease-in-out infinite;
+}
+
+@keyframes vpe-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+html.vpe-page .vpe-tip {
+  position: absolute;
+  bottom: 24px;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+
+html.vpe-page .vpe-tip.vpe-visible {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------ button row */
+
+html.vpe-page .vpe-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+html.vpe-page .vpe-spacer {
+  flex: 1 1 auto;
+}
+
+html.vpe-page .vpe-b {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.12s ease;
+}
+
+html.vpe-page .vpe-b:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+html.vpe-page .vpe-b:active {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+html.vpe-page .vpe-b:focus-visible {
+  outline: 2px solid var(--vpe-accent);
+  outline-offset: 1px;
+}
+
+html.vpe-page .vpe-chip,
+html.vpe-page .vpe-speed,
+html.vpe-page .vpe-btn-keys {
+  width: auto;
+  padding: 0 9px;
+  font: 600 13px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: 0.2px;
+}
+
+html.vpe-page .vpe-speed.vpe-on {
+  background: var(--vpe-accent);
+  color: #fff;
+}
+
+html.vpe-page .vpe-btn-keys {
+  font-size: 14px;
+  opacity: 0.75;
+}
+
+html.vpe-page .vpe-btn-keys.vpe-on {
+  background: var(--vpe-accent);
+  opacity: 1;
+}
+
+html.vpe-page .vpe-time {
+  margin: 0 4px 0 8px;
+  font: 500 13px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.88);
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------------------- volume */
+
+html.vpe-page .vpe-vol {
+  flex: 0 0 auto;
+  width: 84px;
+  height: 4px;
+  margin: 0 8px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+html.vpe-page .vpe-vol.vpe-off {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+html.vpe-page .vpe-vol::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+html.vpe-page .vpe-vol::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+
+html.vpe-page .vpe-vol:focus-visible {
+  outline: 2px solid var(--vpe-accent);
+  outline-offset: 4px;
+}
+
+/* ----------------------------------------------------------- speed menu */
+
+html.vpe-page .vpe-speed-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+}
+
+html.vpe-page .vpe-speed-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(52px, 1fr));
+  gap: 2px;
+  padding: 6px;
+  background: rgba(16, 16, 19, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+  z-index: 6;
+}
+
+html.vpe-page .vpe-speed-item {
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #e9e9ec;
+  font: 500 12.5px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+
+html.vpe-page .vpe-speed-item:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+html.vpe-page .vpe-speed-item.vpe-on {
+  background: var(--vpe-accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------- note toast */
+
+html.vpe-page .vpe-note {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font: 500 13px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 6;
+}
+
+html.vpe-page .vpe-note.vpe-visible {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------- shortcuts sheet */
+
+html.vpe-page .vpe-keys {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, 88vw);
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(16, 16, 19, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+  z-index: 7;
+  font-size: 13px;
+}
+
+html.vpe-page .vpe-keyrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  color: #dcdce0;
+}
+
+html.vpe-page .vpe-keyrow kbd {
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font: 600 11.5px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ compact ui */
+
+@media (max-width: 620px) {
+  html.vpe-page .vpe-vol {
+    display: none;
+  }
+  html.vpe-page .vpe-time {
+    font-size: 12px;
+    margin-left: 4px;
+  }
+}
+
+@media (max-width: 430px) {
+  html.vpe-page .vpe-btn-keys,
+  html.vpe-page .vpe-btn-pip {
+    display: none;
+  }
+}
