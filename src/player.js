@@ -64,26 +64,32 @@
 
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
-  const store = {
-    get(keys) {
+  /*
+ * chrome.storage in a content script can be missing altogether once the
+ * extension context is torn down, and its methods reject on quota rather than
+ * throwing. Both failure modes become a resolved promise: half of these calls
+ * are fire-and-forget, and none of them is worth propagating.
+ */
+const store = {
+    async get(keys) {
       try {
-        return chrome.storage.local.get(keys);
+        return await chrome.storage.local.get(keys);
       } catch {
-        return Promise.resolve({});
+        return {};
       }
     },
-    set(obj) {
+    async set(obj) {
       try {
-        return chrome.storage.local.set(obj);
+        await chrome.storage.local.set(obj);
       } catch {
-        return Promise.resolve();
+        /* quota exceeded, or the context went away: the next write carries it */
       }
     },
-    remove(keys) {
+    async remove(keys) {
       try {
-        return chrome.storage.local.remove(keys);
+        await chrome.storage.local.remove(keys);
       } catch {
-        return Promise.resolve();
+        /* ignore */
       }
     },
   };
@@ -203,15 +209,26 @@
     }
 
     const stage = el('div', 'vpe-stage');
-    if (!video.parentNode) document.documentElement.appendChild(stage);
-    else video.parentNode.insertBefore(stage, video);
+    if (video.parentNode) video.parentNode.insertBefore(stage, video);
+    else document.body.appendChild(stage);
     stage.appendChild(video); // DOM move: playback is not interrupted
 
     // Hide everything else the media document rendered (title, controls...).
+    // The stage is hidden from the outside in, not just at the top level: it
+    // can sit inside a wrapper, and hiding that wrapper would take the player
+    // down with it. Brave's own bare-video document puts the <video> straight
+    // in the body, so this loop does one pass there - but the nesting is not
+    // guaranteed across browsers or future versions.
     const hideSiblings = () => {
-      if (!document.body) return;
-      for (const child of Array.from(document.body.children)) {
-        if (child !== stage) child.style.setProperty('display', 'none', 'important');
+      if (!document.body || !document.body.contains(stage)) return;
+      // Stop at <body>: never walk past it, or a stage that somehow ended up
+      // outside it would take <body> and <head> down with it.
+      for (let node = stage; node && node !== document.body && node !== document.documentElement; node = node.parentNode) {
+        const parent = node.parentNode;
+        if (!parent) break;
+        for (const child of parent.children) {
+          if (child !== node) child.style.setProperty('display', 'none', 'important');
+        }
       }
     };
     hideSiblings();
@@ -798,19 +815,28 @@
       // several updates, and an earlier one must not clobber a later value.
       // Note the chain is kept on settingsChain, not on settings - assigning
       // this.settings would replace it with a pending promise.
-      this.settingsChain = this.settingsChain.then(async () => {
-        const got = await store.get('vpe:settings');
-        const s = Object.assign({}, got['vpe:settings'] || {});
-        s.speed = Math.round(v.playbackRate * 100) / 100;
-        s.volume = Math.round(v.volume * 100) / 100;
-        s.muted = !!v.muted;
-        // Position saving is toggled from the control bar and nothing else
-        // writes it, so carry the in-memory value over. Without this the read
-        // above would hand back a stale copy and quietly undo the toggle.
-        s.savePositions = this.savePositions !== false;
-        this.settings = s;
-        await store.set({ 'vpe:settings': s });
-      });
+      //
+      // The catch is not optional. Once a link rejects, every later then() skips
+      // its callback and just passes the rejection along, so a single failed
+      // write (quota, for instance) would silently stop speed, volume and mute
+      // from being saved for the rest of the page's life.
+      this.settingsChain = this.settingsChain
+        .then(async () => {
+          const got = await store.get('vpe:settings');
+          const s = Object.assign({}, got['vpe:settings'] || {});
+          s.speed = Math.round(v.playbackRate * 100) / 100;
+          s.volume = Math.round(v.volume * 100) / 100;
+          s.muted = !!v.muted;
+          // Position saving is toggled from the control bar and nothing else
+          // writes it, so carry the in-memory value over. Without this the read
+          // above would hand back a stale copy and quietly undo the toggle.
+          s.savePositions = this.savePositions !== false;
+          this.settings = s;
+          await store.set({ 'vpe:settings': s });
+        })
+        .catch(() => {
+          /* keep the chain usable; the next write carries the current values */
+        });
     }
 
     /* ---------------- playback ---------------- */

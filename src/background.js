@@ -7,6 +7,7 @@
  */
 
 const SETTINGS_KEY = 'vpe:settings';
+const POS_PREFIX = 'vpe:pos:';
 
 const DEFAULT_SETTINGS = {
   enabled: true,
@@ -38,6 +39,9 @@ chrome.runtime.onInstalled.addListener(async () => {
 const probeCache = new Map(); // url -> { size, at }
 const PROBE_TTL_MS = 30 * 60 * 1000;
 const PROBE_TIMEOUT_MS = 8000;
+// Bounded so a worker that stays alive a long time cannot accumulate one entry
+// per distinct URL. Purely a cache: losing it just means re-probing.
+const PROBE_CACHE_MAX = 200;
 
 function isCacheable(url) {
   return /^https?:/i.test(url);
@@ -66,11 +70,23 @@ async function rangedSize(url) {
     redirect: 'follow',
     signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
   });
-  // Drain so the connection is not left hanging; the body is 1 byte.
-  try {
-    await res.arrayBuffer();
-  } catch {
-    /* ignore */
+  // The body is only worth reading when the server honoured the range. A server
+  // that strips Range answers 200 with the whole file, and draining that into a
+  // buffer would pull down the entire video - a multi-gigabyte one would take
+  // the browser with it. Cancel it instead; Content-Length below still has the
+  // size we came for.
+  if (res.status === 206) {
+    try {
+      await res.arrayBuffer(); // one byte, drained so the socket is not left open
+    } catch {
+      /* ignore */
+    }
+  } else {
+    try {
+      if (res.body) await res.body.cancel();
+    } catch {
+      /* ignore */
+    }
   }
   const cr = res.headers.get('content-range');
   const m = cr && cr.match(/\/(\d+)\s*$/);
@@ -100,6 +116,9 @@ async function probeSize(url) {
   }
 
   probeCache.set(url, { size, at: Date.now() });
+  while (probeCache.size > PROBE_CACHE_MAX) {
+    probeCache.delete(probeCache.keys().next().value);
+  }
   return size;
 }
 
@@ -111,32 +130,39 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || typeof msg !== 'object') return false;
 
   switch (msg.type) {
-    case 'vpe:probe': {
-      probeSize(msg.url).then((size) => sendResponse({ ok: true, size }));
+    case 'vpe:probe':
+      reply(sendResponse, async () => ({ ok: true, size: await probeSize(msg.url) }));
       return true; // async
-    }
-    case 'vpe:getSettings': {
-      readSettings().then((settings) => sendResponse({ ok: true, settings }));
+    case 'vpe:getSettings':
+      reply(sendResponse, async () => ({ ok: true, settings: await readSettings() }));
       return true;
-    }
-    case 'vpe:clearPositions': {
-      chrome.storage.local.get(null).then((all) => {
-        const patch = {};
-        let n = 0;
-        for (const key of Object.keys(all)) {
-          if (typeof key === 'string' && key.startsWith('vpe:pos:')) {
-            patch[key] = null;
-            n++;
-          }
-        }
-        const done = Object.keys(patch).length
-          ? chrome.storage.local.remove(Object.keys(patch))
-          : Promise.resolve();
-        return done.then(() => ({ ok: true, cleared: n }));
-      }).then(sendResponse);
+    case 'vpe:clearPositions':
+      reply(sendResponse, clearPositions);
       return true;
-    }
     default:
       return false;
   }
 });
+
+/**
+ * Answer a message from an async handler. The listener has already returned by
+ * the time the work finishes, so the channel is kept open by the `return true`
+ * above; anything thrown in there still has to reach sendResponse, otherwise
+ * the caller waits out the timeout for an answer that is never coming.
+ */
+function reply(sendResponse, work) {
+  (async () => {
+    try {
+      sendResponse(await work());
+    } catch (e) {
+      sendResponse({ ok: false, error: String(e) });
+    }
+  })();
+}
+
+async function clearPositions() {
+  const all = await chrome.storage.local.get(null);
+  const keys = Object.keys(all).filter((k) => k.startsWith(POS_PREFIX));
+  if (keys.length) await chrome.storage.local.remove(keys);
+  return { ok: true, cleared: keys.length };
+}

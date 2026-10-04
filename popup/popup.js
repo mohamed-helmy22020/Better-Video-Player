@@ -3,33 +3,50 @@
 const SETTINGS_KEY = 'vpe:settings';
 const POS_PREFIX = 'vpe:pos:';
 
-const DEFAULTS = { enabled: true, saveEverySec: 15, speed: 1, volume: 1, muted: false };
+// Only used to fill in gaps. The full set lives in background.js, and anything
+// stored wins - so this staying short cannot silently reset a setting. Keep the
+// two in step though, or a setting missing here reads as undefined in the UI.
+const DEFAULTS = { enabled: true, saveEverySec: 15, savePositions: true, speed: 1, volume: 1, muted: false };
 
 const $ = (id) => document.getElementById(id);
 
 let settings = { ...DEFAULTS };
 
-function loadSettings() {
-  return chrome.storage.local.get(SETTINGS_KEY).then((got) => {
+async function loadSettings() {
+  try {
+    const got = await chrome.storage.local.get(SETTINGS_KEY);
     settings = { ...DEFAULTS, ...(got[SETTINGS_KEY] || {}) };
-    return settings;
-  });
+  } catch {
+    settings = { ...DEFAULTS };
+  }
+  return settings;
 }
 
-function saveSettings(patch) {
+async function saveSettings(patch) {
   settings = { ...settings, ...patch };
-  return chrome.storage.local.set({ [SETTINGS_KEY]: settings });
+  try {
+    await chrome.storage.local.set({ [SETTINGS_KEY]: settings });
+  } catch {
+    flash('Could not save that setting');
+  }
 }
 
-function countPositions() {
-  return chrome.storage.local.get(null).then((all) => Object.keys(all).filter((k) => k.startsWith(POS_PREFIX)).length);
+async function positionKeys() {
+  try {
+    const all = await chrome.storage.local.get(null);
+    return Object.keys(all).filter((k) => k.startsWith(POS_PREFIX));
+  } catch {
+    return [];
+  }
 }
 
+let flashTimer = 0;
 function flash(text) {
   const el = $('status');
   el.textContent = text;
   el.hidden = false;
-  setTimeout(() => {
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => {
     el.hidden = true;
   }, 2400);
 }
@@ -55,41 +72,47 @@ function render() {
   $('interval').value = String([5, 10, 15, 30, 60].includes(every) ? every : 15);
 }
 
-function renderCount() {
-  countPositions().then((n) => {
-    $('count').textContent = n === 0 ? 'No saved positions yet' : `${n} video${n === 1 ? '' : 's'} remembered`;
-    $('clear').disabled = n === 0;
-  });
+async function renderCount() {
+  const keys = await positionKeys();
+  const n = keys.length;
+  $('count').textContent = n === 0 ? 'No saved positions yet' : `${n} video${n === 1 ? '' : 's'} remembered`;
+  $('clear').disabled = n === 0;
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   buildSpeedOptions($('speed'));
 
-  loadSettings()
-    .then(render)
-    .then(renderCount);
+  await loadSettings();
+  render();
+  await renderCount();
 
-  $('enabled').addEventListener('change', (e) => {
-    saveSettings({ enabled: e.target.checked }).then(() => flash(e.target.checked ? 'Custom player on' : 'Custom player off'));
+  $('enabled').addEventListener('change', async (e) => {
+    await saveSettings({ enabled: e.target.checked });
+    flash(e.target.checked ? 'Custom player on' : 'Custom player off');
   });
 
-  $('speed').addEventListener('change', (e) => {
-    saveSettings({ speed: Math.round(Number(e.target.value) * 100) / 100 });
+  $('speed').addEventListener('change', async (e) => {
+    await saveSettings({ speed: Math.round(Number(e.target.value) * 100) / 100 });
   });
 
-  $('interval').addEventListener('change', (e) => {
-    saveSettings({ saveEverySec: Number(e.target.value) });
+  $('interval').addEventListener('change', async (e) => {
+    await saveSettings({ saveEverySec: Number(e.target.value) });
   });
 
-  $('clear').addEventListener('click', () => {
-    chrome.storage.local.get(null).then((all) => {
-      const keys = Object.keys(all).filter((k) => k.startsWith(POS_PREFIX));
-      if (!keys.length) return renderCount();
-      return chrome.storage.local.remove(keys).then(() => {
-        renderCount();
-        flash(`Cleared ${keys.length} saved position${keys.length === 1 ? '' : 's'}`);
-      });
-    });
+  $('clear').addEventListener('click', async () => {
+    const keys = await positionKeys();
+    if (!keys.length) {
+      await renderCount();
+      return;
+    }
+    try {
+      await chrome.storage.local.remove(keys);
+    } catch {
+      flash('Could not clear the saved positions');
+      return;
+    }
+    await renderCount();
+    flash(`Cleared ${keys.length} saved position${keys.length === 1 ? '' : 's'}`);
   });
 
   // Keep the count fresh while the popup is open.
