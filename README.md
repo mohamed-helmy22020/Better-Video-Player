@@ -24,8 +24,8 @@ other page on the web is left completely untouched.
 
 - **Speed from 0.1x to 2.0x on a slider.** Click the speed button to reveal a
   horizontal slider and drag it, or nudge by 0.1 with the `-` / `+` buttons either
-  side of it. Audio pitch is preserved, so slow motion sounds like a
-  slowed-down recording rather than a chipmunk.
+  side of it, or scroll over the group. Audio pitch is preserved, so slow motion
+  sounds like a slowed-down recording rather than a chipmunk.
 - **Resume where you stopped.** The position is saved on a timer, on every seek,
   on pause and when you close the tab, and restored silently when you reopen the
   same file. A button in the bar switches saving off when you would rather not be
@@ -37,6 +37,10 @@ other page on the web is left completely untouched.
 - **Progress bar with buffered ranges** and hover previews: the timestamp under
   the cursor plus a real frame grab, which appears without the bar moving. The
   bar only follows your pointer once you press and drag.
+- **Scroll to set volume and speed.** The wheel over the volume slider changes the
+  volume, and over the speed group changes the speed, in the same 0.05 and 0.1
+  steps as the arrow keys and the `+` / `-` buttons. A mouse wheel moves one step
+  per notch; a trackpad glides through them.
 - **Picture-in-picture** and **fullscreen**, plus click the picture to play or
   pause and double-click for fullscreen.
 - **The controls get out of the way.** The bar stays hidden until the mouse
@@ -89,10 +93,10 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Progress bar | Click or drag to seek. Hover previews the time and a frame **without moving the bar**; it tracks your pointer only once you press and drag. Buffered ranges are painted behind the played range. |
 | Play / pause | Button, click the picture, or `Space` / `K` |
 | Back / forward | `10s` buttons, or `J` / `L` |
-| Volume | Slider plus mute, remembered between videos |
+| Volume | Slider plus mute, remembered between videos. Scroll up or down over the slider to change it, or `↑` / `↓` |
 | Picture in picture | Button, or `P` |
 | Fullscreen | Button, `F`, or double-click the picture |
-| Speed | `-` / `1.0x` / `+` group. Click the middle button for a horizontal slider from `0.1x` to `2.0x` and drag it; the `-` and `+` buttons move it by `0.1` each. Also `<` / `>` |
+| Speed | `-` / `1.0x` / `+` group. Click the middle button for a horizontal slider from `0.1x` to `2.0x` and drag it; the `-` and `+` buttons move it by `0.1` each. Scroll over the whole group — the buttons and the open slider — to change it, or `<` / `>` |
 | Save position | Button, or `S`. Dims when off; switching it off stops new positions being written without deleting the ones already saved |
 | Shortcut list | `?` button, or `?` |
 | Reveal the bar | Move the mouse down towards the bottom of the screen. The bar appears a little before the pointer is on top of it, and goes away again as soon as you move back up into the picture |

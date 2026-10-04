@@ -28,6 +28,20 @@
   const SEEK_STEP = 5; // arrow keys
   const SKIP_STEP = 10; // J / L
   const FRAME_STEP = 1 / 25; // , / .
+
+  // How far one turn of the wheel moves a control. Matched to the nearest
+  // existing control so the wheel, the arrow keys and the +/- buttons all feel
+  // like the same control: 0.05 is what an arrow key does to the volume, 0.1 is
+  // what a +/- button does to the speed.
+  const VOLUME_WHEEL_STEP = 0.05;
+  const SPEED_WHEEL_STEP = 0.1;
+
+  // Width of a hover-preview frame, in pixels. The single source of truth: the
+  // canvas is created at this size so it is never upscaled, and the same number
+  // is handed to the stylesheet through --vpe-thumb-w so the displayed size
+  // cannot drift away from the pixels actually decoded.
+  const THUMB_W = 192;
+  const THUMB_H = 108; // 16:9, the shape of the placeholder before a frame lands
   // How long the pointer may sit still before the controls fade out. Any
   // pointermove, key press or focus wakes them again.
   const IDLE_HIDE_MS = 5000;
@@ -63,6 +77,48 @@
   /* ================================================================== */
 
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+
+  /**
+   * A wheel event's delta means three different things depending on the device
+   * and the browser: pixels from a mouse wheel (~100 per notch), lines from an
+   * older Firefox (~3 per notch), or pages. A trackpad adds a fourth case - a
+   * stream of very small deltas instead of discrete notches.
+   *
+   * Normalising all of that to a notional number of detents, kept fractional,
+   * is what makes one flick of a wheel move the same amount on every device
+   * while still letting a trackpad glide through the values. The clamp is a
+   * guard, not a feel decision: it stops one absurd delta from jumping the
+   * control across its whole range.
+   */
+  function detents(e) {
+    const d = e.deltaY;
+    const n = e.deltaMode === 1 ? d / 3 : e.deltaMode === 2 ? d : d / 100;
+    // deltaY is positive when scrolling down, and scrolling down should lower a
+    // control, so the sign is flipped here. Callers just add the result.
+    return clamp(-n, -3, 3);
+  }
+
+  /**
+   * Adds `amount` to a control, but only in whole `quantum` steps, carrying
+   * whatever is left over to the next call.
+   *
+   * The carry is not an optimisation, it is the difference between working and
+   * not working. A trackpad sends a stream of deltas far smaller than one step -
+   * a nudge worth 0.004 of volume, say - and a control that simply rounds to
+   * two decimals would land on exactly the value it started from, every time,
+   * and never move. Holding the remainder lets a slow two-finger drag glide
+   * through the values, while a real mouse wheel (one detent, several steps
+   * over) behaves exactly as before.
+   */
+  function stepped(current, carry, amount, quantum, lo, hi) {
+    const pool = carry + amount;
+    const steps = Math.round(pool / quantum);
+    return {
+      value: clamp(Math.round((current + steps * quantum) * 1000) / 1000, lo, hi),
+      // Nothing affordable yet: keep the whole pool and change nothing.
+      carry: steps === 0 ? pool : pool - steps * quantum,
+    };
+  }
 
   /*
  * chrome.storage in a content script can be missing altogether once the
@@ -266,9 +322,10 @@ const store = {
     // toDataURL would throw, killing previews for the rest of the session.
     // Painting a tainted canvas into the page is still fine.
     const previewThumb = el('canvas', 'vpe-thumb');
-    previewThumb.width = 160;
-    previewThumb.height = 90;
+    previewThumb.width = THUMB_W;
+    previewThumb.height = THUMB_H;
     previewThumb.style.height = '0px';
+    preview.style.setProperty('--vpe-thumb-w', THUMB_W + 'px');
     const previewTime = el('div', 'vpe-prevtime', '0:00');
     preview.append(previewThumb, previewTime);
 
@@ -287,13 +344,13 @@ const store = {
     const time = el('div', 'vpe-time', '0:00 / 0:00');
 
     const speedBtn = el('button', 'vpe-b vpe-speed', '1.0x');
-    speedBtn.title = 'Playback speed  ( < / > )';
+    speedBtn.title = 'Playback speed  ( < / > , or scroll over this )';
 
     const speedDec = el('button', 'vpe-b vpe-chip vpe-speed-step vpe-speed-dec', '&minus;');
-    speedDec.title = 'Slower by 0.1  ( < )';
+    speedDec.title = 'Slower by 0.1  ( < , or scroll down )';
 
     const speedInc = el('button', 'vpe-b vpe-chip vpe-speed-step vpe-speed-inc', '+');
-    speedInc.title = 'Faster by 0.1  ( > )';
+    speedInc.title = 'Faster by 0.1  ( > , or scroll up )';
 
     /* Horizontal speed slider, revealed by the speed button. Values are in
        tenths (1..20) because range inputs step badly on fractions. */
@@ -326,7 +383,7 @@ const store = {
     volume.min = '0';
     volume.max = '1';
     volume.step = '0.01';
-    volume.title = 'Volume  (up / down arrows)';
+    volume.title = 'Volume  (up / down arrows, or scroll over this )';
 
     const btnPip = el('button', 'vpe-b vpe-btn-pip', svg(ICON.pip));
     btnPip.title = 'Picture in picture  (P)';
@@ -448,6 +505,11 @@ const store = {
       this.seekTop = 0;
       this.seekBottom = 0;
       this.lastPointer = null;
+
+      // Wheel remainders, see stepped(). Both start at zero and stay under one
+      // quantum unless a change is due.
+      this.volCarry = 0;
+      this.rateCarry = 0;
 
       this.thumbCache = new Map();
       this.thumbVideo = null;
@@ -618,6 +680,39 @@ const store = {
         this.pushSettings();
       });
 
+      /* --- scroll wheel over the volume and speed controls --- */
+      // passive: false because the whole point is to replace the default
+      // action: scrolling there must change the control, not scroll the page.
+      // preventDefault also suppresses Chromium's own wheel handling on
+      // <input type=range>, so the volume does not move twice.
+      //
+      // The speed group is bound directly: the wheel reaches it reliably,
+      // because the -/+ chips and the button are all comfortably sized.
+      ui.speedWrap.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          this.nudgeSpeedBy(detents(e));
+        },
+        { passive: false }
+      );
+
+      // The volume slider cannot be bound the same way. It is a 4px strip, and
+      // a wheel aimed at it is delivered to the button row behind it rather
+      // than to the input - so a listener on the input would never fire. It is
+      // also a miserable thing to aim at by hand. So the row takes the wheel
+      // and works out the target from the pointer position, testing a band as
+      // tall as the whole row: the strip stays exactly as thin as it looks,
+      // while the scroll target becomes the full height of the button row.
+      ui.row.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault(); // the bar is a fixed overlay; never scroll past it
+          if (this.pointerOverControl(e, ui.volume)) this.nudgeVolume(detents(e));
+        },
+        { passive: false }
+      );
+
       /* --- speed --- */
       ui.btnSpeed.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -700,7 +795,7 @@ const store = {
       });
 
       /* --- idle auto-hide --- */
-      for (const evt of ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'focusin']) {
+      for (const evt of ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'focusin', 'wheel']) {
         ui.stage.addEventListener(evt, () => this.wake(), { passive: true });
       }
 
@@ -893,7 +988,66 @@ const store = {
       this.setSpeed(SPEEDS[next]);
     }
 
+    /**
+     * Volume by a (possibly fractional) number of wheel detents. Clearing the
+     * mute first means scrolling up from a muted player brings the sound back
+     * rather than staying silent at a non-zero volume.
+     */
+    nudgeVolume(notches) {
+      const v = this.v;
+      v.muted = false;
+      const r = stepped(v.volume, this.volCarry, notches * VOLUME_WHEEL_STEP, 0.01, 0, 1);
+      this.volCarry = r.carry;
+      v.volume = r.value;
+      // Painted even when the number did not move: clearing the mute above is
+      // itself a visible change, and assigning the same volume raises no event.
+      this.paintVolume();
+      this.pushSettings();
+    }
+
+    /**
+     * True when the wheel event's pointer is over `el`, treating the vertical
+     * span as the full button row rather than the element's own box. Needed
+     * because the volume slider is a 4px strip: the horizontal position is what
+     * identifies it, and the row height is what makes it reachable.
+     *
+     * `padX` covers the gap the layout puts around a control, so the target
+     * does not start and stop abruptly in mid-air.
+     */
+    pointerOverControl(e, el) {
+      const r = el.getBoundingClientRect();
+      if (!r.width) return false; // a control hidden at this window size
+      const row = this.ui.row.getBoundingClientRect();
+      return (
+        e.clientX >= r.left - 8 &&
+        e.clientX <= r.right + 8 &&
+        e.clientY >= row.top &&
+        e.clientY <= row.bottom
+      );
+    }
+
+    /** Speed by a (possibly fractional) number of wheel detents. */
+    nudgeSpeedBy(notches) {
+      const cur = this.v.playbackRate;
+      const r = stepped(
+        cur,
+        this.rateCarry,
+        notches * SPEED_WHEEL_STEP,
+        0.1,
+        SPEEDS[0],
+        SPEEDS[SPEEDS.length - 1]
+      );
+      this.rateCarry = r.carry;
+      if (r.value === cur) return;
+      // Set directly rather than through setSpeed, which clears the carry.
+      this.v.playbackRate = r.value;
+      this.paintSpeed();
+      this.pushSettings();
+    }
+
     setSpeed(value) {
+      // The rate is now exact, so any half-finished wheel movement is stale.
+      this.rateCarry = 0;
       this.v.playbackRate = clamp(Math.round(value * 10) / 10, SPEEDS[0], SPEEDS[SPEEDS.length - 1]);
       this.paintSpeed();
       this.pushSettings();
@@ -1023,7 +1177,7 @@ const store = {
       // Keep the box inside the stage, and park it just above the seek bar.
       const stageRect = this.ui.stage.getBoundingClientRect();
       const seekRect = this.ui.seek.getBoundingClientRect();
-      const halfWidth = box.offsetWidth / 2 || 84;
+      const halfWidth = box.offsetWidth / 2 || THUMB_W / 2 + 4;
       const x = clamp(clientX - stageRect.left, halfWidth + 4, stageRect.width - halfWidth - 4);
       box.style.left = x + 'px';
       box.style.bottom = Math.max(8, stageRect.bottom - seekRect.top + 6) + 'px';
@@ -1187,8 +1341,15 @@ const store = {
     }
 
     storeThumb(tv, t) {
-      const W = 160;
-      const H = clamp(Math.round((W * tv.videoHeight) / tv.videoWidth), 68, 180);
+      const W = THUMB_W;
+      // The window of acceptable shapes, scaled with W rather than written as
+      // fixed pixels, so changing the preview width cannot leave a tall video
+      // clipped or a very wide one blown up past its own resolution.
+      const H = clamp(
+        Math.round((W * tv.videoHeight) / tv.videoWidth),
+        Math.round(W * 0.425),
+        Math.round(W * 1.125)
+      );
 
       // Handed to the preview as a canvas rather than a data URL: a redirect to
       // another host taints the canvas, and toDataURL would then throw and

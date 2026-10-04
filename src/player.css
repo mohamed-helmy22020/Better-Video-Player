@@ -223,7 +223,10 @@ html.vpe-page .vpe-bar.vpe-stalled .vpe-knob {
 
 html.vpe-page .vpe-preview {
   position: absolute;
-  width: 168px;
+  /* The frame plus the 4px padding either side. Driven by the same custom
+     property the canvas is sized from, so the box can never end up narrower
+     than the picture inside it. */
+  width: calc(var(--vpe-thumb-w, 192px) + 8px);
   padding: 4px;
   border-radius: 8px;
   background: rgba(10, 10, 12, 0.92);
@@ -249,7 +252,7 @@ html.vpe-page .vpe-preview.vpe-visible {
    the frame decoded but stuck at zero height. */
 html.vpe-page .vpe-thumb {
   display: block;
-  width: 160px;
+  width: var(--vpe-thumb-w, 192px);
   height: 0;
   border-radius: 5px;
   background-color: #000;
