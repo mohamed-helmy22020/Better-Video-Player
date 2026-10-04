@@ -407,7 +407,9 @@
         this.skip(SKIP_STEP);
       });
 
-      v.addEventListener('click', () => this.togglePlay());
+      // NB: deliberately no click handler on the <video> itself. Clicks on the
+      // picture are handled once, on the stage, otherwise every click toggles
+      // play/pause twice and appears to do nothing.
       v.addEventListener('play', () => {
         this.paintPlayState();
         this.wake();
