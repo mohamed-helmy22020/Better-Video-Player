@@ -1,16 +1,55 @@
-# Better Video Player
+<div align="center">
+  <img src="icons/icon128.png" width="96" height="96" alt="Better Video Player">
+  <h1>Better Video Player</h1>
+  <p><strong>A better player for the video files you open directly in the browser.</strong></p>
+  <p>
+    <img src="https://img.shields.io/badge/manifest-MV3-4285f4" alt="Manifest V3">
+    <img src="https://img.shields.io/badge/browser-Brave%20%2F%20Chromium-fb542b" alt="Brave and Chromium">
+    <img src="https://img.shields.io/badge/permissions-storage%20only-34a853" alt="Storage permission only">
+  </p>
+</div>
 
-A Brave (Chromium) extension that replaces the browser's bare video page with a
-proper player: a **0.1x - 2.0x speed control**, a real seek bar with buffered
-ranges and hover time, keyboard shortcuts, and **resume exactly where you
-stopped**.
+Open a `.mp4` straight from a URL and you normally get a bare video element with
+three default controls and nothing else. This extension replaces that page with
+an overlay on top of the very same video element, adding the things you actually
+want: **0.1x - 2.0x speed control**, **resume where you stopped**, buffered
+ranges, hover frame previews, picture-in-picture and keyboard shortcuts.
 
-It activates only when the tab's own URL points straight at a video file, so
-every other site is left completely alone.
+It only activates when the tab's own URL points straight at a video file. Every
+other page on the web is left completely untouched.
+
+---
+
+## Features
+
+- **Speed from 0.1x to 2.0x** in 0.1 steps, with audio pitch preserved so slow
+  motion sounds like a slowed-down recording rather than a chipmunk.
+- **Resume where you stopped.** The position is saved on a timer, on every seek,
+  on pause and when you close the tab, and restored silently when you reopen the
+  same file.
+- **Resume follows the file, not the link.** Positions are keyed on file name
+  plus byte size, so a clip resumes even after a signed URL expires or the file
+  is re-uploaded somewhere else. A different file with the same name starts
+  fresh.
+- **Progress bar with buffered ranges** and hover previews: the timestamp under
+  the cursor plus a real frame grab, which appears without the bar moving. The
+  bar only follows your pointer once you press and drag.
+- **Picture-in-picture** and **fullscreen**, plus click the picture to play or
+  pause and double-click for fullscreen.
+- **Keyboard shortcuts** for everything: frame stepping, digit jumps, volume,
+  mute, speed.
+- **Nothing is uploaded or downloaded.** No analytics, no remote code, and the
+  only permission requested is `storage`.
+
+> [!TIP]
+> Positions live in the extension's own local storage and never leave the
+> machine. Clear them any time from the popup.
 
 ---
 
 ## Install
+
+The extension is loaded unpacked, straight from this folder.
 
 1. Open `brave://extensions`
 2. Turn on **Developer mode** (top right)
@@ -22,53 +61,25 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 5. On the extension's card in `brave://extensions`, click **Details**
 6. Turn on **Allow access to file URLs**
 
+> [!NOTE]
+> Opening a file from your disk counts as a direct video URL too, but browsers
+> gate `file://` access behind that extra switch, which cannot be granted
+> programmatically.
+
 ---
 
-## What it does
+## Controls
 
-### Speed control - 0.1x to 2.0x in 0.1 steps
-
-Click the speed button in the control bar for the 20-step menu
-(`0.1x 0.2x ... 1.9x 2.0x`), or nudge it with `<` and `>`. Audio pitch is
-preserved, so `0.3x` sounds like a slowed-down recording rather than a
-chipmunk. Your chosen speed carries over to the next video.
-
-### Resume where you stopped
-
-The current playback position is saved:
-
-- every **15 seconds** while playing (configurable: 5 / 10 / 15 / 30 / 60)
-- whenever you **seek** (click the bar, drag, press an arrow or `J`/`L`)
-- on **pause**, when the **tab is hidden**, and when the **page closes**
-- and it is **cleared** once you reach the end of the video
-
-Reopen the same file and it jumps straight back to that point. There is no
-prompt - it just resumes, with a small fading "Resumed at 12:34" note.
-
-Videos are matched by **file name + file size**, not by URL. So the position
-survives the file being moved to another folder or host, or the link getting a
-fresh signed `?token=` on a re-uploaded copy. A different video that happens to
-share the name is kept separate because its size differs.
-
-> Local files (`file://`) have no byte size available to the extension, so they
-> are matched by file name only.
-
-### Controls
-
-| | |
+| Control | How |
 |---|---|
-| Progress bar | click or drag to seek, buffered ranges shown, hover for the time under the cursor |
-| Play / pause | button, click the picture, or `Space` |
+| Progress bar | Click or drag to seek. Hover previews the time and a frame **without moving the bar**; it tracks your pointer only once you press and drag. Buffered ranges are painted behind the played range. |
+| Play / pause | Button, click the picture, or `Space` / `K` |
 | Back / forward | `10s` buttons, or `J` / `L` |
-| Volume | slider plus mute, remembered between videos |
-| Picture in picture | button, or `P` |
-| Fullscreen | button, `F`, or double-click the picture |
-| Speed | button with the 20-step menu, or `<` / `>` |
+| Volume | Slider plus mute, remembered between videos |
+| Picture in picture | Button, or `P` |
+| Fullscreen | Button, `F`, or double-click the picture |
+| Speed | Button with the 20-step menu, or `<` / `>` |
 | Shortcut list | `?` button, or `?` |
-
-The bar fades out after 2.6 seconds of no mouse movement while playing, and
-comes back on any movement or keypress. It never hides while paused or in
-fullscreen.
 
 ### Keyboard shortcuts
 
@@ -76,100 +87,112 @@ fullscreen.
 |---|---|
 | `Space` / `K` | Play / pause |
 | `J` / `L` | Back / forward 10 seconds |
-| `&larr;` / `&rarr;` | Back / forward 5 seconds |
-| `&uarr;` / `&darr;` | Volume up / down |
+| `←` / `→` | Back / forward 5 seconds |
+| `↑` / `↓` | Volume up / down |
 | `M` | Mute |
 | `F` | Fullscreen |
 | `P` | Picture in picture |
 | `<` / `>` | Slower / faster |
 | `,` / `.` | Step one frame |
-| `0`-`9` | Jump to 0% - 90% |
+| `0` - `9` | Jump to 0% - 90% |
 | `Home` / `End` | Start / end |
-| `?` | Show the shortcut list |
-| `Esc` | Close the speed menu / shortcut list |
+| `?` | Toggle the shortcut list |
+
+Preview frames are grabbed from a hidden second `<video>` pointing at the same
+file, so the visible one keeps playing undisturbed. Only positions the browser
+has **already buffered** are grabbed, which means the frames come out of the
+HTTP cache and nothing extra is downloaded. Where nothing is buffered yet, the
+preview collapses to just the timestamp rather than showing a frame from the
+wrong moment.
 
 ---
 
 ## Settings
 
-Click the toolbar icon:
+Click the extension icon:
 
-- turn the custom player on or off entirely
-- pick the default speed
-- change how often the position is saved
-- see how many videos are remembered and clear them all
+| Setting | Default | Notes |
+|---|---|---|
+| Use the custom player | on | Kill switch: turn off and video pages go back to the browser default |
+| Default speed | `1.0x` | Applied on load, remembered between videos |
+| Save position every | `15` seconds | Also configurable to 5, 10, 30 or 60 |
+| Saved positions | &mdash; | Shows how many are stored, and **Clear all** removes them |
+
+Positions are saved when the timer fires, when you seek, when you pause, when
+the tab is hidden, and on `pagehide`/`beforeunload`. When a video plays to the
+end its saved position is deleted, so finishing something never leaves a
+stray bookmark behind.
+
+A resume is skipped when the stored position is under 3 seconds, or within the
+last 10 seconds of the file, so you never get "resumed" back to the very end.
+
+---
+
+## How it works
+
+The player is an **overlay on the page's own `<video>` element** rather than a
+redirect to an extension page. The existing element is moved into a stage and
+wrapped, so decoding, streaming and range seeking all stay native and nothing
+needs reimplementing.
+
+| File | Role |
+|---|---|
+| `manifest.json` | MV3 manifest. 46 URL globs across 23 video extensions, narrowed again in JS |
+| `src/identity.js` | URL matching, file name extraction and the `name + size` resume key |
+| `src/player.js` | Builds the UI, wires the controls, handles resume and shortcuts |
+| `src/player.css` | All styles, scoped under `html.vpe-page` so nothing leaks onto other pages |
+| `src/background.js` | Settings defaults and the byte-size probe used by the resume key |
+| `popup/` | Settings UI and saved-position management |
+
+Two details worth knowing:
+
+- **Matching happens twice.** `include_globs` keeps the content script off
+  non-video pages for speed, and `EXT_RE` re-checks the pathname in JS because a
+  glob like `*.mp4*` also matches a URL whose query string merely mentions an
+  mp4.
+- **The size probe asks the untouched URL.** It tries a `HEAD` first and falls
+  back to a one-byte ranged `GET` reading `Content-Range` for servers that
+  reject `HEAD`. Results are cached for 30 minutes behind an 8 second timeout,
+  and the request goes to the original URL because signed links need their
+  token intact.
 
 ---
 
 ## Supported formats
 
-Activation is based on the file extension in the URL:
+23 extensions are matched: `mp4`, `m4v`, `webm`, `mkv`, `mov`, `avi`, `ogv`,
+`flv`, `wmv`, `mpeg`, `mpg`, `m2ts`, `mts`, `ts`, `3gp`, `3g2`, `f4v`, `mxf`,
+`divx`, `asf`, `vob`, `rm` and `rmvb`.
 
-`mp4` `m4v` `webm` `mkv` `mov` `avi` `ogv` `flv` `wmv` `mpeg` `mpg` `m2ts`
-`mts` `ts` `3gp` `3g2` `f4v` `mxf` `divx` `asf` `vob` `rm` `rmvb`
-
-The player reuses the browser's own `<video>` element, so it can only decode
-what Brave can decode. `mp4` (H.264/AAC), `webm` (VP8/VP9/AV1, Opus/Vorbis)
-and `ogv` always work. `mkv`, `avi`, `wmv`, `flv` and `rmvb` depend on the
-codecs Brave ships - if the file plays with Brave's own controls before the
-extension is enabled, it will still play with these controls.
-
-Streaming URLs (`.m3u8` HLS, `.mpd` DASH) and video embedded in normal web
-pages are deliberately **not** touched.
-
----
-
-## How it is built
-
-```
-manifest.json          Manifest V3: narrow content-script globs, storage, SW
-src/identity.js        URL -> extension / file name / storage key helpers
-src/background.js      Service worker: settings defaults + byte-size probe
-src/player.js          Detection, resume logic, player UI and shortcuts
-src/player.css         Injected styles (scoped under html.vpe-page)
-popup/                 Toolbar popup: settings + clear saved positions
-tools/                 Development helpers, not part of the extension
-tmp/                   Generated sample video, not part of the extension
-```
-
-The content script wraps the page's existing `<video>` element instead of
-replacing it, so decoding, streaming and HTTP Range seeking stay entirely
-native. Nothing is re-fetched or proxied.
-
-Positions live in `chrome.storage.local` under `vpe:pos:<file name>|<size>`,
-alongside a `vpe:settings` object. Nothing is ever sent anywhere.
+> [!IMPORTANT]
+> Because the extension drives the browser's own `<video>` element, a format
+> only plays if Brave can decode it. MP4, WebM and OGV are covered by any
+> Chromium install; containers such as MKV, AVI, WMV, FLV or RMVB need whatever
+> codec support your Brave build has.
 
 ---
 
 ## Development
 
-None of this is needed to use the extension - it exists so the UI can be
-iterated on without reloading the unpacked extension each time.
-
 ```bash
-./tools/make_sample_video.sh          # writes tmp/movie.mp4 (90s, timecode burned in)
-python3 tools/devserver.py 8731 .    # static server with HTTP Range support
+# Range-capable static server for local video (seeking needs 206 responses)
+python3 tools/devserver.py 8731 .
+
+# Serve sample assets: generate one, then browse to it
+bash tools/make_sample_video.sh
+
+# Rebuild the icons after editing their source
+python3 tools/make_icons.py
 ```
 
-Then open:
+`tools/harness/harness.html` renders the player UI outside the extension so it can
+be iterated on without reloading the unpacked extension. It accepts `?src=`,
+`?resume=` and `?speed=` query parameters.
 
-```
-http://127.0.0.1:8731/tools/harness/harness.html?resume=32&speed=0.5
-```
+After changing anything under `src/`, hit **Reload** on the extension card in
+`brave://extensions` and reload the video tab.
 
-The harness stubs the extension APIs, loads the real `src/player.css`,
-`src/identity.js` and `src/player.js`, and reproduces the DOM that Brave builds
-for a bare video URL. Useful query parameters:
-
-| Parameter | Effect |
-|---|---|
-| `?resume=32` | pre-seed a saved position of 32s, to test resuming |
-| `?speed=0.5` | start at half speed |
-| `?src=<url>` | test against a different video (defaults to `tmp/movie.mp4`) |
-
-`tools/make_icons.py` regenerates `icons/*.png`.
-
-### Packing for the Chrome Web Store
-
-`tmp/` and `tools/` are not referenced by `manifest.json` and can be deleted or
-excluded before zipping.
+> [!NOTE]
+> `tools/` is development-only, and the `tmp/` folder it writes sample media
+> into is gitignored. Nothing in either is referenced by `manifest.json`, so
+> both can be left out of a store submission.
