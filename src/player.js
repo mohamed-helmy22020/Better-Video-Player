@@ -110,6 +110,51 @@
    * through the values, while a real mouse wheel (one detent, several steps
    * over) behaves exactly as before.
    */
+  /*
+   * Shortcuts are matched on the physical key position, not on the character the
+   * keyboard layout happens to produce. On a French AZERTY the key labelled Q
+   * reports "a" and the key labelled A reports "q", so matching e.key alone
+   * silently moves every shortcut to wherever the letters happen to live on the
+   * layout in use - and on a Cyrillic or Greek layout, where no shortcut letter
+   * is produced at all, nothing works. e.code is the position on the keyboard
+   * and does not change with the layout.
+   *
+   * Physical key position -> the character it makes unshifted / shifted. The
+   * shifted column is what lets <, > and ? work on layouts that do not put them
+   * where a QWERTY user expects to find them.
+   */
+  const PUNCT_BY_CODE = {
+    Comma: [',', '<'],
+    Period: ['.', '>'],
+    Slash: ['/', '?'],
+    Semicolon: [';', ':'],
+    Quote: ["'", '"'],
+    BracketLeft: ['[', '{'],
+    BracketRight: [']', '}'],
+    Minus: ['-', '_'],
+    Equal: ['=', '+'],
+    Backslash: ['\\', '|'],
+  };
+
+  /**
+   * The shortcut key an event stands for, judged by position, or null when the
+   * position is not one this player uses. Callers then fall back to e.key, so a
+   * layout that does print the letter still works from its own key.
+   */
+  function keyFromCode(e) {
+    const c = e.code || '';
+    if (/^Key[A-Z]$/.test(c)) return c.slice(3).toLowerCase();
+    if (/^Digit[0-9]$/.test(c)) return c.slice(5);
+    if (/^Numpad[0-9]$/.test(c)) {
+      // With NumLock off the keypad is a navigation cluster and e.key is the
+      // honest answer, so leave those to the caller.
+      return e.getModifierState && e.getModifierState('NumLock') ? c.slice(6) : null;
+    }
+    if (c === 'Space') return ' ';
+    const p = PUNCT_BY_CODE[c];
+    return p ? p[e.shiftKey ? 1 : 0] : null;
+  }
+
   function stepped(current, carry, amount, quantum, lo, hi) {
     const pool = carry + amount;
     const steps = Math.round(pool / quantum);
@@ -1546,14 +1591,25 @@ const store = {
       // Focused controls keep their native key handling (arrows on the sliders).
       if (t === this.ui.volume || t === this.ui.seek || t === this.ui.speedSlider) return;
 
-      const v = this.v;
-      const k = e.key;
-
       const handled = () => {
         e.preventDefault();
         e.stopPropagation();
         this.wake();
       };
+
+      // The character the layout produced goes first: when it prints the letter,
+      // that is the key the user is reading.
+      if (this.runShortcut(e.key, handled)) return;
+      // Failing that, only a layout writing in another script - Cyrillic,
+      // Greek, Arabic - leaves the physical position as anything to go on.
+      // Deliberately not a fallback for every unmatched ASCII key: that would
+      // turn Shift+1 ("!") into a jump to 10% of the video.
+      if (/[^\x00-\x7F]/.test(e.key || '')) this.runShortcut(keyFromCode(e), handled);
+    }
+
+    /** Runs one shortcut key. Returns whether it was claimed. */
+    runShortcut(k, handled) {
+      const v = this.v;
 
       switch (k) {
         case ' ':
@@ -1637,7 +1693,7 @@ const store = {
             this.toggleKeys();
             return handled();
           }
-          return; // leave Escape to the browser (exits fullscreen)
+          return false; // leave Escape to the browser (exits fullscreen)
         default:
           if (/^[0-9]$/.test(k)) {
             this.jumpRatio(Number(k) / 10);
@@ -1645,6 +1701,7 @@ const store = {
             return handled();
           }
       }
+      return false;
     }
 
     /* ---------------- settings ---------------- */

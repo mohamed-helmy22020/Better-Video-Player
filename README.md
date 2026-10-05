@@ -13,7 +13,7 @@ Open a `.mp4` straight from a URL and you normally get a bare video element with
 three default controls and nothing else. This extension replaces that page with
 an overlay on top of the very same video element, adding the things you actually
 want: **0.1x - 2.0x speed on a slider**, **resume where you stopped**, buffered
-ranges, hover frame previews, picture-in-picture and keyboard shortcuts.
+ranges, hover frame previews, picture-in-picture and keyboard shortcuts, on any keyboard layout.
 
 It only activates when the tab's own URL points straight at a video file. Every
 other page on the web is left completely untouched.
@@ -55,7 +55,7 @@ other page on the web is left completely untouched.
   paused. The big play button in the middle is never tucked away, since it is
   the way back into a paused video.
 - **Keyboard shortcuts** for everything: frame stepping, digit jumps, volume,
-  mute, speed, saving.
+  mute, speed, saving. They work on a non-English keyboard layout too.
 - **Nothing is uploaded or downloaded.** No analytics, no remote code, and the
   only permission requested is `storage`.
 
@@ -119,6 +119,20 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | `0` - `9` | Jump to 0% - 90% |
 | `Home` / `End` | Start / end |
 | `?` | Toggle the shortcut list |
+
+Shortcuts follow the key you press, not the letter your layout prints. On a
+Russian, Greek or Arabic keyboard, where no shortcut letter exists at all, the
+player falls back to the physical key position, so `J` skips back 10 seconds
+wherever it sits on your keyboard. A layout that does print the letter wins
+first, so a French AZERTY user pressing the key labelled `J` gets skip-back
+rather than whatever is in the `J` position on that layout.
+
+Two limits worth knowing. Dvorak is the exception: it relabels the same physical
+keys with different letters, and a web page has no way to ask which layout is
+active, so read the shortcut list rather than the key cap. And `<`, `>` and `?`
+are expected as ordinary characters, so a layout that only offers them behind
+`AltGr` needs `Alt` + `,` / `.` / `/` instead, which the player leaves to the
+browser.
 
 ### About the hover preview
 
