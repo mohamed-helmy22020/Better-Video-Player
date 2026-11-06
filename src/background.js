@@ -16,6 +16,7 @@ const DEFAULT_SETTINGS = {
   speed: 1,
   volume: 1,
   muted: false,
+  audioLanguage: '',
 };
 
 /* ------------------------------------------------------------------ */

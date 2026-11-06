@@ -13,7 +13,8 @@ Open a `.mp4` straight from a URL and you normally get a bare video element with
 three default controls and nothing else. This extension replaces that page with
 an overlay on top of the very same video element, adding the things you actually
 want: **0.1x - 2.0x speed on a slider**, **resume where you stopped**, buffered
-ranges, hover frame previews, picture-in-picture and keyboard shortcuts, on any keyboard layout.
+ranges, hover frame previews, picture-in-picture, audio-track switching where
+the browser exposes it, and keyboard shortcuts on any keyboard layout.
 
 It only activates when the tab's own URL points straight at a video file. Every
 other page on the web is left completely untouched.
@@ -26,6 +27,12 @@ other page on the web is left completely untouched.
   horizontal slider and drag it, or nudge by 0.1 with the `-` / `+` buttons either
   side of it, or scroll over the group. Audio pitch is preserved, so slow motion
   sounds like a slowed-down recording rather than a chipmunk.
+- **Audio track switching, where the browser exposes it.** A file with more than
+  one soundtrack gets a music-note button that lists the tracks by language;
+  press `A` to cycle instead. The chosen language is remembered for the next
+  video. On Chromium and Brave the track list only exists when
+  `brave://flags/#enable-experimental-web-platform-features` is enabled, so the
+  button stays hidden until then. Safari exposes it out of the box.
 - **Resume where you stopped.** The position is saved on a timer, on every seek,
   on pause and when you close the tab, and restored silently when you reopen the
   same file. A button in the bar switches saving off when you would rather not be
@@ -94,6 +101,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Play / pause | Button, click the picture, or `Space` / `K` |
 | Back / forward | `10s` buttons, or `J` / `L` |
 | Volume | Slider plus mute, remembered between videos. Scroll up or down over the slider to change it, or `↑` / `↓` |
+| Audio track | Music-note button, shown when the file has more than one track. Pick a language from the list, or press `A` to cycle. The choice is remembered by language tag |
 | Picture in picture | Button, or `P` |
 | Fullscreen | Button, `F`, or double-click the picture |
 | Speed | `-` / `1.0x` / `+` group. Click the middle button for a horizontal slider from `0.1x` to `2.0x` and drag it; the `-` and `+` buttons move it by `0.1` each. Scroll over the whole group — the buttons and the open slider — to change it, or `<` / `>` |
@@ -111,6 +119,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | `←` / `→` | Back / forward 5 seconds |
 | `↑` / `↓` | Volume up / down |
 | `M` | Mute |
+| `A` | Cycle audio track, when the file has more than one |
 | `S` | Turn position saving on / off |
 | `F` | Fullscreen |
 | `P` | Picture in picture |
@@ -214,6 +223,11 @@ Two details worth knowing:
   reject `HEAD`. Results are cached for 30 minutes behind an 8 second timeout,
   and the request goes to the original URL because signed links need their
   token intact.
+- **Audio tracks come from the media element.** The picker reads
+  `video.audioTracks` and switches by setting `enabled`, so it can only offer
+  what the browser's own demuxer exposes. Chromium hides that API unless the
+  experimental web-platform flag is on; when it is missing the button is hidden
+  rather than pretending the file has a single track.
 
 ---
 
@@ -228,6 +242,10 @@ Two details worth knowing:
 > only plays if Brave can decode it. MP4, WebM and OGV are covered by any
 > Chromium install; containers such as MKV, AVI, WMV, FLV or RMVB need whatever
 > codec support your Brave build has.
+>
+> The same applies to multiple audio tracks: they can only be listed and
+> switched when Brave exposes `video.audioTracks`, which currently requires
+> `brave://flags/#enable-experimental-web-platform-features`.
 
 ---
 
@@ -240,6 +258,9 @@ python3 tools/devserver.py 8731 .
 # Serve sample assets: generate one, then browse to it
 bash tools/make_sample_video.sh
 
+# Generate a 30s clip with English (440 Hz) and Spanish (880 Hz) audio tracks
+bash tools/make_multiaudio_sample.sh
+
 # Rebuild the icons after editing their source
 python3 tools/make_icons.py
 ```
@@ -250,9 +271,17 @@ genuinely the right moment. It deliberately has **no audio track**, and the file
 it generates is byte-identical each time, which is what the size-based resume key
 tests rely on.
 
+`tools/make_multiaudio_sample.sh` writes `tmp/multiaudio.mp4`, with an English
+440 Hz tone and a Spanish 880 Hz tone, for exercising the audio-track picker.
+Enable `brave://flags/#enable-experimental-web-platform-features` and restart
+Brave first: without it, Chromium does not expose `video.audioTracks` at all, so
+the button correctly stays hidden.
+
 `tools/harness/harness.html` renders the player UI outside the extension so it can
 be iterated on without reloading the unpacked extension. It accepts `?src=`,
-`?resume=` and `?speed=` query parameters.
+`?resume=`, `?speed=` and `?audio=` query parameters; for example
+`harness.html?src=/tmp/multiaudio.mp4&audio=spa` starts with the Spanish track
+selected.
 
 After changing anything under `src/`, hit **Reload** on the extension card in
 `brave://extensions` and reload the video tab.

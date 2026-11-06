@@ -70,6 +70,7 @@
     saveOn: '<path d="M5 3h11l3 3v15H5V3zm2 2v5h8V5H7zm-1 8v6h10v-6H6zm7.5 1.2a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8z"/>',
     saveOff:
       '<path d="M5 3h11l3 3v15H5V3zm2 2v5h8V5H7zm-1 8v6h10v-6H6zm7.5 1.2a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8z" fill-opacity=".35"/><path d="M4.2 2.4 2.4 4.2l3 3-3 3 1.8 1.8 3-3 3 3 1.8-1.8-3-3 3-3-1.8-1.8-3 3-3-3z"/>',
+    audio: '<path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>',
   };
 
   /* ================================================================== */
@@ -225,6 +226,30 @@ const store = {
     const m = Math.floor((s % 3600) / 60);
     const sec = s % 60;
     return (h ? h + ':' : '') + String(m).padStart(h ? 2 : 1, '0') + ':' + String(sec).padStart(2, '0');
+  }
+
+  /**
+   * A human-readable language name for an audio track's `language` tag, which
+   * can be ISO 639-1 ("en"), ISO 639-2 ("eng") or a BCP 47 tag. DisplayNames
+   * handles all three. Unknown/undetermined values are treated as absent: the
+   * spec says "und", but Chrome reports it as "root", which is not a language
+   * anyone wants to read in a menu.
+   */
+  const langNames = new Map();
+  function languageName(code) {
+    const tag = String(code || '').trim();
+    if (!tag || /^(und|zxx|mul)$/i.test(tag)) return '';
+    if (langNames.has(tag)) return langNames.get(tag);
+    let name = tag.toUpperCase();
+    try {
+      const display = new Intl.DisplayNames([navigator.language || 'en'], { type: 'language' });
+      const guess = display.of(tag);
+      if (guess && guess !== tag && guess !== 'root') name = guess;
+    } catch {
+      /* older engine: fall back to the raw tag */
+    }
+    langNames.set(tag, name);
+    return name;
   }
 
   function debounce(fn, ms) {
@@ -420,6 +445,25 @@ const store = {
     const btnSave = el('button', 'vpe-b vpe-btn-save', svg(ICON.saveOn));
     btnSave.title = 'Saving position: on  (S)';
 
+    /* Audio track picker. Hidden until the browser reports more than one
+       selectable track; see syncAudio(). */
+    const btnAudio = el('button', 'vpe-b vpe-btn-audio', svg(ICON.audio));
+    btnAudio.title = 'Audio track';
+    btnAudio.setAttribute('aria-haspopup', 'true');
+    btnAudio.setAttribute('aria-expanded', 'false');
+
+    const audioList = el('div', 'vpe-audio-list');
+    audioList.setAttribute('role', 'menu');
+    audioList.setAttribute('aria-label', 'Audio tracks');
+
+    const audioPanel = el('div', 'vpe-audio-panel');
+    audioPanel.hidden = true;
+    audioPanel.append(audioList);
+
+    const audioWrap = el('div', 'vpe-audio-wrap');
+    audioWrap.hidden = true;
+    audioWrap.append(btnAudio, audioPanel);
+
     const btnMute = el('button', 'vpe-b vpe-btn-mute', svg(ICON.volMax));
     btnMute.title = 'Mute  (M)';
 
@@ -450,6 +494,7 @@ const store = {
       el('div', 'vpe-spacer'),
       speedWrap,
       btnSave,
+      audioWrap,
       btnMute,
       volume,
       btnPip,
@@ -469,6 +514,7 @@ const store = {
       ['&larr; / &rarr;', 'Back / forward 5s'],
       ['&uarr; / &darr;', 'Volume up / down'],
       ['M', 'Mute'],
+      ['A', 'Cycle audio track'],
       ['S', 'Turn position saving on / off'],
       ['F', 'Fullscreen'],
       ['P', 'Picture in picture'],
@@ -517,6 +563,10 @@ const store = {
       speedSlider,
       speedVal,
       btnSave,
+      btnAudio,
+      audioWrap,
+      audioPanel,
+      audioList,
       volume,
       keys,
       note,
@@ -541,6 +591,11 @@ const store = {
       // keeps working while a settings write is still in flight.
       this.savePositions = this.settings.savePositions !== false;
       this.saveEveryMs = opts.saveIntervalMs;
+      // Preferred audio language, carried between videos. Empty means "leave
+      // whatever the browser picked".
+      this.audioLanguage = String(this.settings.audioLanguage || '').toLowerCase();
+      this.audioPrefApplied = false;
+      this.audioBound = false;
 
       this.dragging = false;
       this.suppressSeekPaint = false;
@@ -586,6 +641,8 @@ const store = {
         'loadedmetadata',
         () => {
           this.restore();
+          this.bindAudioTracks();
+          this.syncAudio(true);
           this.paintAll();
         },
         { once: true }
@@ -594,6 +651,8 @@ const store = {
       // If metadata already arrived before we wired up (cached file).
       if (v.readyState >= 1) {
         this.restore();
+        this.bindAudioTracks();
+        this.syncAudio(true);
         this.paintAll();
       }
     }
@@ -785,6 +844,17 @@ const store = {
         this.toggleSaving();
       });
 
+      /* --- audio track --- */
+      ui.btnAudio.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.toggleAudioPanel();
+      });
+      // A drag on the panel must not fall through to the picture.
+      for (const evt of ['pointerdown', 'pointerup', 'click']) {
+        ui.audioPanel.addEventListener(evt, (e) => e.stopPropagation());
+      }
+      this.bindAudioTracks();
+
       /* --- picture in picture / fullscreen --- */
       if (!document.pictureInPictureEnabled || typeof v.requestPictureInPicture !== 'function') {
         ui.btnPip.remove();
@@ -874,6 +944,9 @@ const store = {
         const t = e.target instanceof Element ? e.target : null;
         if (this.ui.speedPanel.hidden === false && !(t && t.closest('.vpe-speed-wrap'))) {
           this.closeSpeedPanel();
+        }
+        if (this.ui.audioPanel.hidden === false && !(t && t.closest('.vpe-audio-wrap'))) {
+          this.closeAudioPanel();
         }
       });
 
@@ -971,6 +1044,9 @@ const store = {
           // writes it, so carry the in-memory value over. Without this the read
           // above would hand back a stale copy and quietly undo the toggle.
           s.savePositions = this.savePositions !== false;
+          // Remembered audio language, like savePositions, is only written by
+          // the control bar, so carry the in-memory value over the stale read.
+          s.audioLanguage = this.audioLanguage || '';
           this.settings = s;
           await store.set({ 'vpe:settings': s });
         })
@@ -1119,6 +1195,7 @@ const store = {
       this.ui.speedPanel.hidden = !open;
       this.ui.btnSpeed.classList.toggle('vpe-on', open);
       if (open) {
+        this.closeAudioPanel();
         // The panel hangs off the speed button, so lift it by however far the
         // button sits below the top of the bar. That keeps it clear of the
         // seek bar instead of clipping its lower edge.
@@ -1135,6 +1212,206 @@ const store = {
       this.ui.speedPanel.hidden = true;
       this.ui.btnSpeed.classList.remove('vpe-on');
       this.paintChrome();
+    }
+
+    /* ---------------- audio tracks ---------------- */
+
+    /**
+     * The browser's track list, or an empty array when it has none. Chromium
+     * only exposes audioTracks behind the experimental web-platform flag;
+     * Safari exposes it normally, and Firefox has its own pref. There is no
+     * standard way to enumerate tracks otherwise, so the picker simply stays
+     * hidden rather than pretending the file has one track.
+     */
+    audioTracks() {
+      try {
+        const list = this.v.audioTracks;
+        return list && list.length ? Array.from(list) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    /** Listen once for tracks arriving/leaving after the element is created. */
+    bindAudioTracks() {
+      if (this.audioBound) return;
+      let list = null;
+      try {
+        list = this.v.audioTracks;
+      } catch {
+        return;
+      }
+      if (!list) return;
+      this.audioBound = true;
+
+      // The same live AudioTrackList is handed out every time, so a single
+      // set of listeners covers addtrack, removetrack and enabled changes.
+      list.addEventListener('addtrack', () => this.syncAudio(false));
+      list.addEventListener('removetrack', () => this.syncAudio(false));
+      list.addEventListener('change', () => this.paintAudio());
+      this.syncAudio(false);
+    }
+
+    /**
+     * Refresh the picker, optionally applying the remembered language once the
+     * track list is complete. Called from metadata (the point where all tracks
+     * are known) and whenever the list changes.
+     */
+    syncAudio(applyPreference) {
+      const tracks = this.audioTracks();
+      if (applyPreference && !this.audioPrefApplied) {
+        this.audioPrefApplied = true;
+        this.applyAudioPreference(tracks);
+      }
+      this.paintAudio(tracks);
+    }
+
+    /** Select the remembered language when the file has it; otherwise default. */
+    applyAudioPreference(tracks) {
+      if (tracks.length === 0) return;
+      const wanted = this.audioLanguage;
+      const match = wanted
+        ? tracks.findIndex((t) => String(t.language || '').toLowerCase() === wanted)
+        : -1;
+      if (match !== -1) {
+        this.enableAudioTrack(tracks, match);
+        return;
+      }
+      // Keep whatever the browser chose. Only a file with no enabled track
+      // needs a nudge, or it would be silent.
+      if (!tracks.some((t) => t.enabled)) this.enableAudioTrack(tracks, 0);
+    }
+
+    /**
+     * Exactly one enabled track. Disabling the others first avoids a brief
+     * moment of two soundtracks playing over each other. Index-based because
+     * the track wrappers are not guaranteed to stay identical across reads of
+     * the live list. Each assignment is guarded because a track object can go
+     * stale if the list changes under us.
+     */
+    enableAudioTrack(tracks, index) {
+      tracks.forEach((t, i) => {
+        if (i === index) return;
+        try {
+          t.enabled = false;
+        } catch {
+          /* stale track */
+        }
+      });
+      try {
+        tracks[index].enabled = true;
+      } catch {
+        /* stale track */
+      }
+    }
+
+    /** Human name and optional secondary label for one track. */
+    audioTrackParts(track, index) {
+      const lang = languageName(track && track.language);
+      const label = String((track && track.label) || '').trim();
+      // "SoundHandler" is Chrome's handler name, not a description of the
+      // soundtrack; never show it as if it were one.
+      const junk = !label || /^(soundhandler|sound handler|audio|sound|track|main|default|\d+)$/i.test(label);
+      return {
+        name: lang || (!junk ? label : 'Track ' + (index + 1)),
+        sub: lang && !junk && label.toLowerCase() !== lang.toLowerCase() ? label : '',
+      };
+    }
+
+    paintAudio(tracks = this.audioTracks()) {
+      const multi = tracks.length > 1;
+      this.ui.audioWrap.hidden = !multi;
+      if (!multi) {
+        this.closeAudioPanel();
+        return;
+      }
+
+      const currentIndex = Math.max(0, tracks.findIndex((t) => t.enabled));
+      const current = tracks[currentIndex];
+      const title = this.audioTrackParts(current, currentIndex).name;
+      this.ui.btnAudio.title = 'Audio track: ' + title;
+
+      this.ui.audioList.textContent = '';
+      tracks.forEach((track, i) => {
+        const parts = this.audioTrackParts(track, i);
+        const active = i === currentIndex;
+        const item = el('button', 'vpe-audio-item' + (active ? ' vpe-active' : ''));
+        item.type = 'button';
+        item.setAttribute('role', 'menuitemradio');
+        item.setAttribute('aria-checked', active ? 'true' : 'false');
+        item.title = parts.name;
+
+        const check = el('span', 'vpe-audio-check', '&#10003;');
+        const name = el('span', 'vpe-audio-name');
+        name.textContent = parts.name;
+        if (parts.sub) {
+          const sub = el('span', 'vpe-audio-sub');
+          sub.textContent = parts.sub;
+          name.append(sub);
+        }
+        item.append(check, name);
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.selectAudioTrack(i);
+        });
+        this.ui.audioList.append(item);
+      });
+    }
+
+    toggleAudioPanel() {
+      const tracks = this.audioTracks();
+      if (tracks.length < 2) return;
+      const open = this.ui.audioPanel.hidden;
+      this.ui.audioPanel.hidden = !open;
+      this.ui.btnAudio.classList.toggle('vpe-on', open);
+      this.ui.btnAudio.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        this.closeSpeedPanel();
+        // The panel sits above the whole bar, clear of the seek strip, exactly
+        // like the speed panel.
+        const wrap = this.ui.audioWrap.getBoundingClientRect();
+        const bar = this.ui.bar.getBoundingClientRect();
+        this.ui.audioPanel.style.setProperty(
+          '--vpe-audio-lift',
+          Math.max(0, Math.round(wrap.top - bar.top)) + 'px'
+        );
+        this.paintAudio(tracks);
+      }
+      this.paintChrome();
+      this.scheduleIdleHide();
+    }
+
+    closeAudioPanel() {
+      if (this.ui.audioPanel.hidden) return;
+      this.ui.audioPanel.hidden = true;
+      this.ui.btnAudio.classList.remove('vpe-on');
+      this.ui.btnAudio.setAttribute('aria-expanded', 'false');
+      this.paintChrome();
+    }
+
+    selectAudioTrack(index) {
+      const tracks = this.audioTracks();
+      const track = tracks[index];
+      if (!track) return;
+      this.audioPrefApplied = true;
+      this.enableAudioTrack(tracks, index);
+      // Remember a real language tag, not the per-file track id. A video with
+      // "eng"/"spa" tracks then reopens in the language last chosen, which is
+      // the useful half of the choice; a file without tags keeps its default.
+      this.audioLanguage = String(track.language || '').toLowerCase();
+      this.paintAudio(tracks);
+      this.closeAudioPanel();
+      this.pushSettings();
+      this.showNote('Audio: ' + this.audioTrackParts(track, index).name);
+    }
+
+    cycleAudio() {
+      const tracks = this.audioTracks();
+      if (tracks.length < 2) return false;
+      const cur = tracks.findIndex((t) => t.enabled);
+      const next = (cur + 1) % tracks.length;
+      this.selectAudioTrack(next);
+      return true;
     }
 
     /* ---------------- position saving ---------------- */
@@ -1167,6 +1444,7 @@ const store = {
       this.paintVolume();
       this.paintSpeed();
       this.paintSave();
+      this.syncAudio(false);
       // Re-measured here as well as on resize: the strips are cached, and this
       // is where the layout has just settled after the UI was built.
       this.measureZone();
@@ -1563,6 +1841,7 @@ const store = {
         this.pointerNear ||
         this.dragging ||
         this.ui.speedPanel.hidden === false ||
+        this.ui.audioPanel.hidden === false ||
         this.ui.keys.hidden === false;
       this.ui.stage.classList.toggle('vpe-tucked', !show);
     }
@@ -1577,6 +1856,7 @@ const store = {
       this.idleTimer = setTimeout(() => {
         if (this.v.paused || this.v.ended) return; // always show while paused
         if (this.ui.speedPanel.hidden === false) return;
+        if (this.ui.audioPanel.hidden === false) return;
         if (this.ui.keys.hidden === false) return;
         this.ui.stage.classList.add('vpe-idle');
       }, IDLE_HIDE_MS);
@@ -1649,6 +1929,11 @@ const store = {
           v.muted = !v.muted;
           this.paintVolume();
           return handled();
+        case 'a':
+        case 'A':
+          // Claim A only when there is something to switch; otherwise leave it
+          // alone rather than swallowing a key the page might use.
+          return this.cycleAudio() ? handled() : false;
         case 'f':
         case 'F':
           this.toggleFullscreen();
@@ -1687,6 +1972,10 @@ const store = {
         case 'Escape':
           if (!this.ui.speedPanel.hidden) {
             this.closeSpeedPanel();
+            return handled();
+          }
+          if (!this.ui.audioPanel.hidden) {
+            this.closeAudioPanel();
             return handled();
           }
           if (!this.ui.keys.hidden) {

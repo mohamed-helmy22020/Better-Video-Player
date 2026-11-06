@@ -13,6 +13,7 @@
         harness.html?src=http://127.0.0.1:8731/tmp/movie.mp4
         harness.html?resume=32        pre-seed a saved position of 32s
         harness.html?speed=0.5        start at half speed
+        harness.html?audio=spa        prefer the Spanish audio track
     -->
     <script>
       (function () {
@@ -69,13 +70,14 @@
         if (q.has('resume')) {
           seeded[globalThis.__VPE_HARNESS_KEY__] = { t: Number(q.get('resume')), d: 90, name: fileName, size: 9314159 };
         }
-        if (q.has('speed') || q.has('resume')) {
+        if (q.has('speed') || q.has('resume') || q.has('audio')) {
           seeded['vpe:settings'] = {
             enabled: true,
             saveEverySec: 15,
             speed: Number(q.get('speed') || 1),
             volume: 1,
             muted: false,
+            audioLanguage: q.get('audio') || '',
           };
         }
         for (const [k, v] of Object.entries(seeded)) localStorage.setItem(P + k, JSON.stringify(v));

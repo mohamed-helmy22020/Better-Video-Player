@@ -1,0 +1,164 @@
+# AGENTS.md
+
+Guidance for coding agents working in this repository.
+
+## What this is
+
+**Better Video Player** is a Manifest V3 browser extension for Brave/Chromium
+(and any Chromium-based browser) that replaces the default UI for a video file
+opened directly in a tab. It is plain JavaScript with no build step, no package
+manager, no framework and no test runner. The extension is loaded unpacked from
+the repository root.
+
+The central design constraint: the page's own `<video>` element stays in the
+document and keeps doing the decoding, streaming and seeking. The extension
+adds an overlay and controls around it. Do not reimplement playback in a canvas,
+WebGL or a custom MSE pipeline without a very good reason.
+
+## Repository map
+
+| Path | Purpose |
+|---|---|
+| `manifest.json` | MV3 manifest. Content script runs at `document_start`, top frame only. Only the `storage` permission plus host permissions. |
+| `src/identity.js` | URL matching, file-name extraction, `name + size` resume key. Loaded before `player.js`, exposed as `globalThis.__VPE_ID__` (classic content scripts cannot use ES imports). |
+| `src/player.js` | All player UI and behaviour. `buildUI()` constructs the DOM, `Player` class wires events and paints state. |
+| `src/player.css` | All player styles. Every selector is scoped under `html.vpe-page` so nothing leaks onto ordinary pages. |
+| `src/background.js` | Service worker: settings defaults, byte-size probe for the resume key, message handlers. |
+| `popup/` | Extension popup: settings and saved-position management. |
+| `tools/devserver.py` | Dev-only static server with HTTP Range support. Required for seeking local samples. |
+| `tools/harness/harness.html` | Dev-only page that loads the real player with browser APIs stubbed out. |
+| `tools/make_*.sh`, `tools/make_icons.py` | Development generators. `tools/` is not referenced by the manifest. |
+| `tmp/` | Gitignored. Generated sample media lives here. |
+
+## Running and testing
+
+```bash
+# Range-capable server; browse to http://127.0.0.1:8731/
+python3 tools/devserver.py 8731 .
+
+# Generate the 90s silent test clip at tmp/movie.mp4
+bash tools/make_sample_video.sh
+
+# Rebuild icons after editing tools/make_icons.py
+python3 tools/make_icons.py
+
+# Cheap syntax check (there is no linter configured)
+node --check src/player.js
+node --check src/background.js
+node --check popup/popup.js
+```
+
+Iterate on the player without loading the extension:
+
+```text
+http://127.0.0.1:8731/tools/harness/harness.html
+http://127.0.0.1:8731/tools/harness/harness.html?src=/tmp/movie.mp4
+http://127.0.0.1:8731/tools/harness/harness.html?src=/tmp/multiaudio.mp4&audio=spa
+```
+
+Harness query parameters:
+
+- `src=` video URL, absolute or root-relative.
+- `resume=` pre-seed a saved position in seconds.
+- `speed=` starting playback rate.
+- `audio=` preferred audio language tag (for example `spa`).
+
+The harness stubs `chrome.storage`, `chrome.runtime.sendMessage`, and the
+direct-video URL check. It uses localStorage under the `vpex.` prefix.
+
+To test the real extension, reload the card at `brave://extensions`, then reload
+the video tab. For `file://` playback, enable **Allow access to file URLs** on
+the extension details page.
+
+There is no automated test suite. Verify changes by exercising the harness and,
+when relevant, the unpacked extension. Keep `node --check` clean.
+
+## Audio tracks and the Chromium limitation
+
+`HTMLMediaElement.audioTracks` is the only standard-ish way to enumerate and
+switch audio tracks on a plain `<video src>`.
+
+- Chromium/Brave expose it only when
+  `brave://flags/#enable-experimental-web-platform-features` (or the Chromium
+  equivalent) is enabled. Without the flag the property is `undefined`.
+- Safari exposes it normally.
+- Firefox gates it behind `media.track.enabled`.
+
+The player therefore hides the audio button unless the browser reports more than
+one track. Do not fake tracks or claim the browser has only one: hidden is the
+honest state. To exercise the feature locally, enable the flag, generate a
+multi-audio sample, and use the harness. For example:
+
+```bash
+ffmpeg -y -hide_banner -loglevel error \
+  -f lavfi -i testsrc2=size=854x480:rate=25:duration=30 \
+  -f lavfi -i sine=frequency=440:duration=30 \
+  -f lavfi -i sine=frequency=880:duration=30 \
+  -map 0:v -map 1:a -map 2:a -c:v libx264 -pix_fmt yuv420p -c:a aac \
+  -metadata:s:a:0 language=eng -metadata:s:a:0 title=English \
+  -metadata:s:a:1 language=spa -metadata:s:a:1 title=Spanish \
+  tmp/multiaudio.mp4
+```
+
+The two tones let you hear the switch on a machine with audio. The picker
+remembers a chosen language tag in `vpe:settings.audioLanguage`; it never
+persists a per-file track id, because ids are not meaningful across files.
+
+## Conventions
+
+- **No build step.** Files are loaded as-is. Do not add imports, bundlers or
+  remote scripts. MV3 also forbids remote code.
+- **Plain, modern JavaScript.** 2-space indent, single quotes, semicolons.
+  Match the existing style. Prefer small helper functions near the code that
+  uses them.
+- **Explain *why*, not *what*.** Comments in this repository carry the design
+  rationale: browser quirks, failure modes, and why an obvious alternative was
+  rejected. Preserve and follow that style.
+- **Scope all CSS** under `html.vpe-page`. Use the existing `el()` helper and
+  `svg()` icon pattern rather than adding HTML templates.
+- **Respect the painting model.** UI state is written by `paint*()` methods
+  (`paintTime`, `paintVolume`, `paintSpeed`, `paintAudio`, ...), and
+  `paintAll()` calls the set after metadata/layout changes. Add new controls the
+  same way instead of mutating DOM in event handlers.
+- **Panels** (speed, audio, shortcuts) are hidden with the `hidden` attribute,
+  toggle a `.vpe-on` class on their trigger, stop click propagation, and are
+  included in `paintChrome()` / `scheduleIdleHide()`. Follow that pattern for
+  any new popover.
+- **Untrusted media metadata is untrusted.** Track labels, languages and file
+  names come from the media file. Build DOM with `textContent`; never interpolate
+  them into `innerHTML`.
+- **Settings live in two places.** `DEFAULT_SETTINGS` in `src/background.js` is
+  the source of truth; `DEFAULTS` in `popup/popup.js` only fills gaps for the
+  popup UI. When adding a setting, update both and remember that
+  `Player.persistSettings()` does a read-modify-write that must carry over
+  values only the player writes.
+- **Resume identity is `file name + byte size`.** Do not key positions on the
+  URL, which can be signed or reshuffled. The size probe goes through the
+  service worker; `file://` cannot be probed.
+- **Commit style** follows Conventional Commits (`feat(player):`, `fix(...):`,
+  `docs:`).
+
+## Things that are easy to break
+
+- **Keyboard shortcuts** are matched by produced character first, then by
+  physical position (`e.code`) only for non-ASCII layouts. Do not turn the
+  physical fallback into a general one: Shift+1 would become "jump to 10%".
+- **The seek hover preview deliberately does not move the playhead** until a
+  drag starts. Preserve that separation.
+- **The preview canvas is painted, not exported as a data URL.** Cross-origin
+  media taints it; `toDataURL()` would throw and lose previews for the session.
+- **Auto-hide / reveal logic** is split between `vpe-idle` (timer) and
+  `vpe-tucked` (pointer position). Panels and dragging must keep the chrome
+  visible. Re-measure the zone after fullscreen changes.
+- **`chrome.storage` can reject or disappear** when the extension context is
+  torn down. The `store` wrapper resolves failures on purpose; do not replace
+  fire-and-forget writes with unhandled promises.
+- **The size probe must stream-cancel a non-206 response.** Draining a server
+  response that ignored `Range` would download the entire video.
+
+## Documentation
+
+`README.md` is the user-facing source of truth for features, controls,
+shortcuts, settings, supported formats and development. Any user-visible change
+should update the relevant table or bullet there as part of the same change.
+Keep this file aligned when architecture or workflows change.
