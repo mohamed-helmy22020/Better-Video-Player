@@ -6,7 +6,7 @@ const POS_PREFIX = 'vpe:pos:';
 // Only used to fill in gaps. The full set lives in background.js, and anything
 // stored wins - so this staying short cannot silently reset a setting. Keep the
 // two in step though, or a setting missing here reads as undefined in the UI.
-const DEFAULTS = { enabled: true, saveEverySec: 15, savePositions: true, speed: 1, volume: 1, muted: false, audioLanguage: '' };
+const DEFAULTS = { enabled: true, saveEverySec: 15, savePositions: true, speed: 1, volume: 1, muted: false, audioLanguage: '', subtitleLanguage: '' };
 
 const $ = (id) => document.getElementById(id);
 

@@ -71,6 +71,8 @@
     saveOff:
       '<path d="M5 3h11l3 3v15H5V3zm2 2v5h8V5H7zm-1 8v6h10v-6H6zm7.5 1.2a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8z" fill-opacity=".35"/><path d="M4.2 2.4 2.4 4.2l3 3-3 3 1.8 1.8 3-3 3 3 1.8-1.8-3-3 3-3-1.8-1.8-3 3-3-3z"/>',
     audio: '<path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>',
+    subtitle:
+      '<rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10.2 9.8a2.3 2.3 0 1 0 0 4.4M17 9.8a2.3 2.3 0 1 0 0 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   };
 
   /* ================================================================== */
@@ -250,6 +252,204 @@ const store = {
     }
     langNames.set(tag, name);
     return name;
+  }
+
+  /**
+   * Decode a subtitle file as the encoding it is most likely in. UTF-8 (with
+   * or without a BOM) is the modern default; a BOM-marked UTF-16 file comes
+   * from Windows subtitle tools, and the remaining legacy files are almost
+   * always Windows-1252. A fatal UTF-8 decode is the cheapest reliable sniff:
+   * valid UTF-8 is extremely unlikely to be a coincidence in a file written
+   * by a tool that used the system code page.
+   */
+  function decodeSubtitleBytes(bytes) {
+    if (bytes.length >= 2) {
+      if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+      if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
+    }
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      return new TextDecoder('windows-1252').decode(bytes);
+    }
+  }
+
+  /** SRT timing uses a comma before the milliseconds; WebVTT uses a dot. */
+  function srtToVtt(text) {
+    const lines = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+    const out = ['WEBVTT', ''];
+    let i = 0;
+    while (i < lines.length) {
+      // Cue numbers are optional in VTT and a naked number is not a cue
+      // identifier anyone benefits from, so drop them along with blank lines.
+      while (i < lines.length && (!lines[i].trim() || /^\d+$/.test(lines[i].trim()))) i++;
+      if (i >= lines.length) break;
+
+      const timing = lines[i].trim();
+      const m = timing.match(/^(\S+)\s*-->\s*(\S+)/);
+      if (!m) {
+        i++;
+        continue;
+      }
+      // Anything after the end timestamp is SRT positioning data. WebVTT
+      // spellings differ, and the browser's own layout is good enough, so drop
+      // it rather than feeding invalid cue settings to the parser.
+      out.push(m[1].replace(',', '.') + ' --> ' + m[2].replace(',', '.'));
+      i++;
+
+      while (i < lines.length && lines[i].trim()) {
+        out.push(lines[i]);
+        i++;
+      }
+      out.push('');
+    }
+    return out.join('\n');
+  }
+
+  /** Split an ASS dialogue line into at most `count` fields; text keeps commas. */
+  function splitAssFields(s, count) {
+    const parts = [];
+    let cur = '';
+    for (const ch of s) {
+      if (ch === ',' && parts.length < count - 1) {
+        parts.push(cur);
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    parts.push(cur);
+    return parts;
+  }
+
+  /**
+   * Basic ASS/SSA conversion. Full ASS is a layout engine in itself; this keeps
+   * the dialogue text and timing and throws away the positioning and styling.
+   * That is still far more useful than refusing a file that is common for
+   * subtitled video, and the plain result is readable with this player's own
+   * caption styling.
+   */
+  function assToVtt(text) {
+    const lines = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+    const out = ['WEBVTT', ''];
+    let inEvents = false;
+    let format = null;
+
+    const vttTime = (raw) => {
+      const m = String(raw || '')
+        .trim()
+        .match(/^(\d+):(\d{1,2}):(\d{1,2})[.:](\d{1,3})$/);
+      if (!m) return null;
+      const frac = (m[4] + '00').slice(0, 3);
+      return m[1].padStart(2, '0') + ':' + m[2].padStart(2, '0') + ':' + m[3].padStart(2, '0') + '.' + frac;
+    };
+
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (/^\[events\]$/i.test(line)) {
+        inEvents = true;
+        continue;
+      }
+      if (/^\[/.test(line)) {
+        inEvents = false;
+        continue;
+      }
+      if (!inEvents) continue;
+
+      const fm = line.match(/^Format:\s*(.*)$/i);
+      if (fm) {
+        format = fm[1].split(',').map((s) => s.trim().toLowerCase());
+        continue;
+      }
+      const dm = line.match(/^Dialogue:\s*(.*)$/i);
+      if (!dm || !format) continue;
+
+      const fields = splitAssFields(dm[1], format.length);
+      const iStart = format.indexOf('start');
+      const iEnd = format.indexOf('end');
+      const iText = format.indexOf('text');
+      if (iStart < 0 || iEnd < 0 || iText < 0) continue;
+
+      const start = vttTime(fields[iStart]);
+      const end = vttTime(fields[iEnd]);
+      const rawText = fields[iText] || '';
+      if (!start || !end) continue;
+      // Vector drawing blocks are coordinates, not dialogue.
+      if (/\{\\p[1-9]/.test(rawText)) continue;
+
+      let body = rawText
+        .replace(/\{[^}]*\}/g, '') // {\i1}, {\pos(...)}, ...
+        .replace(/\\[Nn]/g, '\n')
+        .replace(/\\h/g, ' ')
+        .replace(/\\[^Nnh]/g, '');
+      if (!body.trim()) continue;
+      // Cue text is markup; escape the three characters that would otherwise
+      // start a tag or an entity, then let the VTT parser decode them back.
+      body = body.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      out.push(start + ' --> ' + end);
+      out.push(...body.split('\n'));
+      out.push('');
+    }
+    return out.join('\n');
+  }
+
+  function normalizeVtt(text) {
+    const src = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    return /^WEBVTT(?:[ \t]|$)/.test(src) ? src : 'WEBVTT\n\n' + src;
+  }
+
+  function subtitleToVtt(text, name) {
+    const ext = String(name || '').split('.').pop().toLowerCase();
+    if (ext === 'ass' || ext === 'ssa') return assToVtt(text);
+    if (ext === 'srt' || ext === 'sub') return srtToVtt(text);
+    if (ext === 'vtt') return normalizeVtt(text);
+    // Unknown extension: a comma after the seconds is the SRT fingerprint,
+    // otherwise assume the file is already WebVTT.
+    return /-->[^\n]*,\d/.test(text) ? srtToVtt(text) : normalizeVtt(text);
+  }
+
+  // WebVTT cue markup is rendered by us, not by the browser's own caption
+  // layer, so it is rebuilt from a small allow-list. Media metadata is
+  // untrusted; the cue text may contain anything, and none of it may become
+  // live DOM.
+  const CUE_TAGS = new Set(['B', 'I', 'U', 'BR', 'RUBY', 'RT', 'SPAN']);
+
+  function appendCueNode(node, parent) {
+    if (node.nodeType === 3) {
+      parent.appendChild(document.createTextNode(node.data));
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    const tag = node.tagName;
+    if (tag === 'BR') {
+      parent.appendChild(document.createElement('br'));
+      return;
+    }
+    if (!CUE_TAGS.has(tag)) {
+      for (const child of node.childNodes) appendCueNode(child, parent);
+      return;
+    }
+    const copy = document.createElement(tag.toLowerCase());
+    for (const child of node.childNodes) appendCueNode(child, copy);
+    parent.appendChild(copy);
+  }
+
+  function cueToFragment(cue) {
+    const wrap = document.createElement('div');
+    wrap.className = 'vpe-sub-cue';
+    try {
+      if (typeof cue.getCueAsHTML === 'function') {
+        const source = cue.getCueAsHTML();
+        if (source) {
+          for (const child of source.childNodes) appendCueNode(child, wrap);
+          return wrap;
+        }
+      }
+    } catch {
+      /* fall through to plain text */
+    }
+    wrap.textContent = String(cue.text || '').replace(/<[^>]*>/g, '');
+    return wrap;
   }
 
   function debounce(fn, ms) {
@@ -464,6 +664,33 @@ const store = {
     audioWrap.hidden = true;
     audioWrap.append(btnAudio, audioPanel);
 
+    /* Subtitle picker. Unlike audio, this is always present: a file with no
+       embedded subtitle track still has "Add subtitle file..." in the panel. */
+    const btnSub = el('button', 'vpe-b vpe-btn-sub', svg(ICON.subtitle));
+    btnSub.title = 'Subtitles  (C)';
+    btnSub.setAttribute('aria-haspopup', 'true');
+    btnSub.setAttribute('aria-expanded', 'false');
+
+    const subList = el('div', 'vpe-sub-list');
+    subList.setAttribute('role', 'menu');
+    subList.setAttribute('aria-label', 'Subtitles');
+
+    const subFile = el('input', 'vpe-sub-file');
+    subFile.type = 'file';
+    subFile.accept = '.vtt,.srt,.sub,.ass,.ssa,text/vtt,application/x-subrip';
+    subFile.hidden = true;
+
+    const subAdd = el('button', 'vpe-sub-add', '&#43;&nbsp;Add subtitle file&hellip;');
+    subAdd.type = 'button';
+    subAdd.title = 'Load a WebVTT, SRT or ASS/SSA subtitle file';
+
+    const subPanel = el('div', 'vpe-sub-panel');
+    subPanel.hidden = true;
+    subPanel.append(subList, subAdd, subFile);
+
+    const subWrap = el('div', 'vpe-sub-wrap');
+    subWrap.append(btnSub, subPanel);
+
     const btnMute = el('button', 'vpe-b vpe-btn-mute', svg(ICON.volMax));
     btnMute.title = 'Mute  (M)';
 
@@ -495,6 +722,7 @@ const store = {
       speedWrap,
       btnSave,
       audioWrap,
+      subWrap,
       btnMute,
       volume,
       btnPip,
@@ -515,6 +743,7 @@ const store = {
       ['&uarr; / &darr;', 'Volume up / down'],
       ['M', 'Mute'],
       ['A', 'Cycle audio track'],
+      ['C', 'Subtitles menu'],
       ['S', 'Turn position saving on / off'],
       ['F', 'Fullscreen'],
       ['P', 'Picture in picture'],
@@ -530,8 +759,14 @@ const store = {
     const note = el('div', 'vpe-note');
     note.hidden = true;
 
+    /* Custom caption layer. Native cue rendering would be one more part of the
+       browser's shadow UI that cannot be styled or moved clear of the control
+       bar, so the player draws the cues itself. */
+    const subs = el('div', 'vpe-subs');
+    subs.hidden = true;
+
     const ui = el('div', 'vpe-ui');
-    ui.append(center, preview, bar, keys, note);
+    ui.append(center, preview, subs, bar, keys, note);
     stage.appendChild(ui);
 
     return {
@@ -567,6 +802,13 @@ const store = {
       audioWrap,
       audioPanel,
       audioList,
+      btnSub,
+      subWrap,
+      subPanel,
+      subList,
+      subAdd,
+      subFile,
+      subs,
       volume,
       keys,
       note,
@@ -596,6 +838,17 @@ const store = {
       this.audioLanguage = String(this.settings.audioLanguage || '').toLowerCase();
       this.audioPrefApplied = false;
       this.audioBound = false;
+      // Subtitle preference works differently from audio: empty means "off",
+      // unless the file itself marks a default track. The choice is applied
+      // only until the user makes one on this page, so a late-arriving track
+      // can still be matched to the remembered language.
+      this.subtitleLanguage = String(this.settings.subtitleLanguage || '').toLowerCase();
+      this.activeSubtitle = null;
+      this.subtitlesBound = false;
+      this.subtitleTouched = false;
+      this.externalSubs = new Map();
+      this.subCueHandler = () => this.updateSubtitleText();
+      this.subCueKey = null;
 
       this.dragging = false;
       this.suppressSeekPaint = false;
@@ -633,6 +886,7 @@ const store = {
 
       this.applyVolumeFromSettings();
       this.applySpeedFromSettings();
+      this.bindSubtitleTracks();
       this.paintAll();
       this.bind();
       this.startSaveTimer();
@@ -750,12 +1004,19 @@ const store = {
       });
 
       /* --- progress / buffering --- */
-      v.addEventListener('timeupdate', () => this.paintTime());
+      // Captions are refreshed here as well as on cuechange: some engines are
+      // late or silent about cue changes after a seek, and the cue-key check
+      // in updateSubtitleText keeps the common case free.
+      v.addEventListener('timeupdate', () => {
+        this.paintTime();
+        this.updateSubtitleText();
+      });
       v.addEventListener('progress', () => this.paintBuffered());
       v.addEventListener('durationchange', () => this.paintAll());
       v.addEventListener('seeking', () => this.paintTime());
       v.addEventListener('seeked', () => {
         this.paintTime();
+        this.updateSubtitleText();
         this.savePosition();
       });
       v.addEventListener('ratechange', () => {
@@ -855,6 +1116,26 @@ const store = {
       }
       this.bindAudioTracks();
 
+      /* --- subtitles --- */
+      ui.btnSub.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.toggleSubtitlePanel();
+      });
+      for (const evt of ['pointerdown', 'pointerup', 'click']) {
+        ui.subPanel.addEventListener(evt, (e) => e.stopPropagation());
+      }
+      ui.subAdd.addEventListener('click', (e) => {
+        e.stopPropagation();
+        ui.subFile.click();
+      });
+      ui.subFile.addEventListener('change', () => {
+        const file = ui.subFile.files && ui.subFile.files[0];
+        // Clearing the value lets the same file be chosen twice in a row;
+        // without it the second change event never fires.
+        ui.subFile.value = '';
+        if (file) this.addSubtitleFile(file);
+      });
+
       /* --- picture in picture / fullscreen --- */
       if (!document.pictureInPictureEnabled || typeof v.requestPictureInPicture !== 'function') {
         ui.btnPip.remove();
@@ -947,6 +1228,9 @@ const store = {
         }
         if (this.ui.audioPanel.hidden === false && !(t && t.closest('.vpe-audio-wrap'))) {
           this.closeAudioPanel();
+        }
+        if (this.ui.subPanel.hidden === false && !(t && t.closest('.vpe-sub-wrap'))) {
+          this.closeSubtitlePanel();
         }
       });
 
@@ -1047,6 +1331,7 @@ const store = {
           // Remembered audio language, like savePositions, is only written by
           // the control bar, so carry the in-memory value over the stale read.
           s.audioLanguage = this.audioLanguage || '';
+          s.subtitleLanguage = this.subtitleLanguage || '';
           this.settings = s;
           await store.set({ 'vpe:settings': s });
         })
@@ -1196,6 +1481,7 @@ const store = {
       this.ui.btnSpeed.classList.toggle('vpe-on', open);
       if (open) {
         this.closeAudioPanel();
+        this.closeSubtitlePanel();
         // The panel hangs off the speed button, so lift it by however far the
         // button sits below the top of the bar. That keeps it clear of the
         // seek bar instead of clipping its lower edge.
@@ -1367,6 +1653,7 @@ const store = {
       this.ui.btnAudio.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open) {
         this.closeSpeedPanel();
+        this.closeSubtitlePanel();
         // The panel sits above the whole bar, clear of the seek strip, exactly
         // like the speed panel.
         const wrap = this.ui.audioWrap.getBoundingClientRect();
@@ -1414,6 +1701,367 @@ const store = {
       return true;
     }
 
+    /* ---------------- subtitles ---------------- */
+
+    /**
+     * The text tracks the browser is willing to expose. The TextTrack API is
+     * standard, so this list exists without a flag, but the browser's demuxer
+     * still decides whether an in-band track is visible at all. In particular
+     * Chromium does not enumerate mov_text subtitles in MP4; external files do
+     * not depend on demuxer support at all.
+     */
+    subtitleTracks() {
+      try {
+        const list = this.v.textTracks;
+        if (!list) return [];
+        return Array.from(list).filter((t) => t.kind === 'subtitles' || t.kind === 'captions');
+      } catch {
+        return [];
+      }
+    }
+
+    /** Track additions and removals, including external files and late in-band tracks. */
+    bindSubtitleTracks() {
+      if (this.subtitlesBound) return;
+      let list = null;
+      try {
+        list = this.v.textTracks;
+      } catch {
+        return;
+      }
+      if (!list) return;
+      this.subtitlesBound = true;
+      list.addEventListener('addtrack', () => this.syncSubtitles());
+      list.addEventListener('removetrack', () => this.syncSubtitles());
+      this.syncSubtitles();
+    }
+
+    /**
+     * Reconcile the track list with the remembered preference. The preference
+     * is re-applied until the user picks something on this page: in-band tracks
+     * can arrive after metadata, and a one-shot application would miss them.
+     */
+    syncSubtitles() {
+      const tracks = this.subtitleTracks();
+      if (this.activeSubtitle && !tracks.includes(this.activeSubtitle)) {
+        this.activeSubtitle.removeEventListener('cuechange', this.subCueHandler);
+        this.activeSubtitle = null;
+        this.updateSubtitleText();
+      }
+      if (!this.subtitleTouched) this.applySubtitlePreference(tracks);
+      this.paintSubtitles(tracks);
+    }
+
+    applySubtitlePreference(tracks) {
+      const wanted = this.subtitleLanguage;
+      let chosen = wanted
+        ? tracks.find((t) => String(t.language || '').toLowerCase() === wanted)
+        : null;
+      if (!chosen && this.activeSubtitle && tracks.includes(this.activeSubtitle)) {
+        chosen = this.activeSubtitle;
+      }
+      // Respect a track the file itself marked as default. The browser has
+      // already put it in "showing" mode, which is the signal for that.
+      if (!chosen) chosen = tracks.find((t) => t.mode === 'showing') || null;
+      if (chosen) this.activateSubtitle(chosen);
+      else this.deactivateSubtitles();
+    }
+
+    /**
+     * Use "hidden", not "showing": hidden loads the cues and updates
+     * activeCues, while suppressing the browser's own caption layer. The
+     * player's own layer can be styled and moved out of the bar's way.
+     */
+    activateSubtitle(track) {
+      const tracks = this.subtitleTracks();
+      for (const t of tracks) {
+        try {
+          t.mode = t === track ? 'hidden' : 'disabled';
+        } catch {
+          /* stale track */
+        }
+      }
+      if (this.activeSubtitle !== track) {
+        if (this.activeSubtitle) this.activeSubtitle.removeEventListener('cuechange', this.subCueHandler);
+        this.activeSubtitle = track;
+        track.addEventListener('cuechange', this.subCueHandler);
+      }
+      // The cue set belongs to the previous track, so the cached key is stale.
+      this.subCueKey = null;
+      this.paintSubtitles(tracks);
+      this.updateSubtitleText();
+    }
+
+    deactivateSubtitles() {
+      const tracks = this.subtitleTracks();
+      for (const t of tracks) {
+        try {
+          t.mode = 'disabled';
+        } catch {
+          /* stale track */
+        }
+      }
+      if (this.activeSubtitle) {
+        this.activeSubtitle.removeEventListener('cuechange', this.subCueHandler);
+        this.activeSubtitle = null;
+      }
+      this.subCueKey = null;
+      this.updateSubtitleText();
+      this.paintSubtitles(tracks);
+    }
+
+    /** Human name and optional secondary label for one subtitle track. */
+    subtitleParts(track, index) {
+      const lang = languageName(track && track.language);
+      const label = String((track && track.label) || '').trim();
+      if (this.externalSubs.has(track)) {
+        return { name: label || 'Added subtitle', sub: lang };
+      }
+      // "SoundHandler" and similar are handler names, not descriptions.
+      const junk =
+        !label || /^(soundhandler|sound handler|audio|sound|track|main|default|subtitles?|captions?|\d+)$/i.test(label);
+      return {
+        name: lang || (!junk ? label : 'Subtitle ' + (index + 1)),
+        sub: lang && !junk && label.toLowerCase() !== lang.toLowerCase() ? label : '',
+      };
+    }
+
+    paintSubtitles(tracks = this.subtitleTracks()) {
+      if (this.activeSubtitle && !tracks.includes(this.activeSubtitle)) {
+        this.activeSubtitle.removeEventListener('cuechange', this.subCueHandler);
+        this.activeSubtitle = null;
+        this.updateSubtitleText();
+      }
+      const active = this.activeSubtitle;
+      const parts = active ? this.subtitleParts(active, tracks.indexOf(active)) : null;
+
+      this.ui.btnSub.classList.toggle('vpe-off', !active);
+      this.ui.btnSub.title = active ? 'Subtitles: ' + parts.name + '  (C)' : 'Subtitles: off  (C)';
+      this.ui.btnSub.setAttribute('aria-pressed', active ? 'true' : 'false');
+
+      this.ui.subList.textContent = '';
+      this.ui.subList.append(this.subtitleRow('Off', '', !active, () => this.selectSubtitle(null), null));
+      tracks.forEach((track, i) => {
+        const p = this.subtitleParts(track, i);
+        const removable = this.externalSubs.has(track) ? track : null;
+        this.ui.subList.append(
+          this.subtitleRow(p.name, p.sub, track === active, () => this.selectSubtitle(track), removable)
+        );
+      });
+    }
+
+    subtitleRow(name, sub, active, onSelect, removable) {
+      const row = el('div', 'vpe-sub-row');
+      row.setAttribute('role', 'none');
+
+      const item = el('button', 'vpe-sub-item' + (active ? ' vpe-active' : ''));
+      item.type = 'button';
+      item.setAttribute('role', 'menuitemradio');
+      item.setAttribute('aria-checked', active ? 'true' : 'false');
+      item.title = name;
+
+      const check = el('span', 'vpe-sub-check', '&#10003;');
+      const text = el('span', 'vpe-sub-name');
+      text.textContent = name;
+      if (sub) {
+        const secondary = el('span', 'vpe-sub-sub');
+        secondary.textContent = sub;
+        text.append(secondary);
+      }
+      item.append(check, text);
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onSelect();
+      });
+      row.append(item);
+
+      if (removable) {
+        const remove = el('button', 'vpe-sub-remove', '&#215;');
+        remove.type = 'button';
+        remove.title = 'Remove this subtitle';
+        remove.setAttribute('aria-label', 'Remove ' + name);
+        remove.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.removeSubtitle(removable);
+        });
+        row.append(remove);
+      }
+      return row;
+    }
+
+    toggleSubtitlePanel() {
+      const open = this.ui.subPanel.hidden;
+      this.ui.subPanel.hidden = !open;
+      this.ui.btnSub.classList.toggle('vpe-on', open);
+      this.ui.btnSub.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        this.closeSpeedPanel();
+        this.closeAudioPanel();
+        const wrap = this.ui.subWrap.getBoundingClientRect();
+        const bar = this.ui.bar.getBoundingClientRect();
+        this.ui.subPanel.style.setProperty(
+          '--vpe-sub-lift',
+          Math.max(0, Math.round(wrap.top - bar.top)) + 'px'
+        );
+        this.paintSubtitles();
+      }
+      this.paintChrome();
+      this.scheduleIdleHide();
+    }
+
+    closeSubtitlePanel() {
+      if (this.ui.subPanel.hidden) return;
+      this.ui.subPanel.hidden = true;
+      this.ui.btnSub.classList.remove('vpe-on');
+      this.ui.btnSub.setAttribute('aria-expanded', 'false');
+      this.paintChrome();
+    }
+
+    selectSubtitle(track) {
+      this.subtitleTouched = true;
+      if (!track) {
+        this.subtitleLanguage = '';
+        this.deactivateSubtitles();
+        this.pushSettings();
+        this.closeSubtitlePanel();
+        this.showNote('Subtitles off');
+        return;
+      }
+
+      this.activateSubtitle(track);
+      // Only an embedded track has a language tag worth carrying to the next
+      // video. An external file is tied to this page and is not remembered.
+      if (!this.externalSubs.has(track)) {
+        this.subtitleLanguage = String(track.language || '').toLowerCase();
+        this.pushSettings();
+      }
+      this.closeSubtitlePanel();
+      this.showNote('Subtitles: ' + this.subtitleParts(track, this.subtitleTracks().indexOf(track)).name);
+    }
+
+    async addSubtitleFile(file) {
+      try {
+        if (!file) return;
+        if (file.size > 8 * 1024 * 1024) {
+          this.showNote('Subtitle file is too large');
+          return;
+        }
+        const name = file.name || 'subtitle';
+        const ext = name.split('.').pop().toLowerCase();
+        if (!/^(vtt|srt|sub|ass|ssa)$/.test(ext)) {
+          this.showNote('Unsupported subtitle file: ' + ext.toUpperCase());
+          return;
+        }
+
+        const text = decodeSubtitleBytes(new Uint8Array(await file.arrayBuffer()));
+        const vtt = subtitleToVtt(text, name);
+        if (!vtt.includes('-->')) throw new Error('no cues');
+
+        // Choosing the same file again should switch to it, not stack a
+        // duplicate entry in the menu.
+        for (const info of this.externalSubs.values()) {
+          if (info.name === name && info.size === file.size) {
+            this.subtitleTouched = true;
+            this.activateSubtitle(info.track);
+            this.closeSubtitlePanel();
+            this.showNote('Subtitles: ' + name);
+            return;
+          }
+        }
+
+        const url = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
+        const trackEl = document.createElement('track');
+        trackEl.kind = 'subtitles';
+        trackEl.label = name;
+        trackEl.src = url;
+        trackEl.default = false;
+        this.v.appendChild(trackEl);
+        const track = trackEl.track;
+        if (!track) {
+          trackEl.remove();
+          URL.revokeObjectURL(url);
+          throw new Error('track unavailable');
+        }
+
+        this.externalSubs.set(track, { el: trackEl, url, name, size: file.size, track });
+        trackEl.addEventListener(
+          'error',
+          () => {
+            this.removeSubtitle(track);
+            this.showNote('Could not read ' + name);
+          },
+          { once: true }
+        );
+        // Setting hidden starts the fetch and gives us activeCues without
+        // turning on the browser's own rendering. Cues arrive asynchronously,
+        // and a load that finishes while paused does not necessarily produce a
+        // cuechange, so refresh once the file has parsed.
+        track.mode = 'hidden';
+        trackEl.addEventListener(
+          'load',
+          () => {
+            this.subCueKey = null;
+            this.updateSubtitleText();
+          },
+          { once: true }
+        );
+        this.subtitleTouched = true;
+        this.activateSubtitle(track);
+        this.closeSubtitlePanel();
+        this.showNote('Subtitles: ' + name);
+      } catch {
+        this.showNote('Could not read that subtitle file');
+      }
+    }
+
+    removeSubtitle(track) {
+      const info = this.externalSubs.get(track);
+      if (!info) return;
+      this.subtitleTouched = true;
+      this.externalSubs.delete(track);
+      if (this.activeSubtitle === track) {
+        track.removeEventListener('cuechange', this.subCueHandler);
+        this.activeSubtitle = null;
+        this.subCueKey = null;
+        this.updateSubtitleText();
+      }
+      try {
+        info.el.remove();
+      } catch {
+        /* already gone */
+      }
+      try {
+        URL.revokeObjectURL(info.url);
+      } catch {
+        /* already revoked */
+      }
+      this.showNote('Removed ' + info.name);
+      this.syncSubtitles();
+    }
+
+    /**
+     * Draw the cues the active track reports at the current playback time.
+     * `timeupdate` calls this several times a second while the cue set barely
+     * ever changes, so the rendered cue key is compared first; only a genuine
+     * change rebuilds the nodes.
+     */
+    updateSubtitleText() {
+      const box = this.ui.subs;
+      const cues = this.activeSubtitle && this.activeSubtitle.activeCues ? Array.from(this.activeSubtitle.activeCues) : [];
+      const key = cues
+        .map((c) => [c.id, c.startTime, c.endTime, c.text].join('\u0001'))
+        .join('\u0002');
+      if (key === this.subCueKey) return;
+      this.subCueKey = key;
+      box.textContent = '';
+      if (!cues.length) {
+        box.hidden = true;
+        return;
+      }
+      for (const cue of cues) box.append(cueToFragment(cue));
+      box.hidden = false;
+    }
+
     /* ---------------- position saving ---------------- */
 
     savingEnabled() {
@@ -1445,6 +2093,7 @@ const store = {
       this.paintSpeed();
       this.paintSave();
       this.syncAudio(false);
+      this.syncSubtitles();
       // Re-measured here as well as on resize: the strips are cached, and this
       // is where the layout has just settled after the UI was built.
       this.measureZone();
@@ -1842,6 +2491,7 @@ const store = {
         this.dragging ||
         this.ui.speedPanel.hidden === false ||
         this.ui.audioPanel.hidden === false ||
+        this.ui.subPanel.hidden === false ||
         this.ui.keys.hidden === false;
       this.ui.stage.classList.toggle('vpe-tucked', !show);
     }
@@ -1857,6 +2507,7 @@ const store = {
         if (this.v.paused || this.v.ended) return; // always show while paused
         if (this.ui.speedPanel.hidden === false) return;
         if (this.ui.audioPanel.hidden === false) return;
+        if (this.ui.subPanel.hidden === false) return;
         if (this.ui.keys.hidden === false) return;
         this.ui.stage.classList.add('vpe-idle');
       }, IDLE_HIDE_MS);
@@ -1934,6 +2585,10 @@ const store = {
           // Claim A only when there is something to switch; otherwise leave it
           // alone rather than swallowing a key the page might use.
           return this.cycleAudio() ? handled() : false;
+        case 'c':
+        case 'C':
+          this.toggleSubtitlePanel();
+          return handled();
         case 'f':
         case 'F':
           this.toggleFullscreen();
@@ -1976,6 +2631,10 @@ const store = {
           }
           if (!this.ui.audioPanel.hidden) {
             this.closeAudioPanel();
+            return handled();
+          }
+          if (!this.ui.subPanel.hidden) {
+            this.closeSubtitlePanel();
             return handled();
           }
           if (!this.ui.keys.hidden) {

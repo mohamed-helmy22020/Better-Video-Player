@@ -17,6 +17,7 @@ const DEFAULT_SETTINGS = {
   volume: 1,
   muted: false,
   audioLanguage: '',
+  subtitleLanguage: '',
 };
 
 /* ------------------------------------------------------------------ */

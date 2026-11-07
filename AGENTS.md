@@ -104,6 +104,38 @@ The two tones let you hear the switch on a machine with audio. The picker
 remembers a chosen language tag in `vpe:settings.audioLanguage`; it never
 persists a per-file track id, because ids are not meaningful across files.
 
+## Subtitles and the TextTrack limitation
+
+Subtitles use the standard `HTMLMediaElement.textTracks` list, which does not
+need a flag, but the browser's demuxer still decides which in-band tracks exist.
+In particular Chromium does not enumerate MP4 `mov_text` subtitles in the
+builds tested here, and WebM in-band WebVTT was not exposed either. Do not fake
+embedded tracks: list what the browser reports, and let an external file cover
+the rest.
+
+- A `<track>` element exposes `trackEl.track` immediately after it is appended.
+  Setting that track's `mode = 'hidden'` starts loading its cues while
+  suppressing the browser's own caption layer.
+- External files are read with `File.arrayBuffer()`, decoded as UTF-8, UTF-16
+  with a BOM, or Windows-1252 as a fallback, converted to WebVTT, and attached
+  as a `<track>` with a Blob URL. WebVTT, SRT, SUB, ASS and SSA are supported;
+  `.sub` must use SRT-style timings (a MicroDVD frame-number file is rejected),
+  and only the dialogue and timing survive from ASS/SSA, not its layout engine.
+- The player paints cues itself in `.vpe-subs` rather than using the native
+  caption box, so they can be styled and kept clear of the control bar.
+- Cue markup is untrusted. `getCueAsHTML()` is rebuilt through the `CUE_TAGS`
+  allow-list, never injected with `innerHTML`.
+- `vpe:settings.subtitleLanguage` is only for embedded tracks, because a
+  language tag is meaningful across files. An added file is session-only.
+- `updateSubtitleText()` caches a key built from the active cues' id, timing and
+  text. `subCueKey` must be reset whenever the active track changes, a track is
+  removed, or an external file finishes loading. `timeupdate` and `seeked` also
+  call it as a fallback for engines that are late with `cuechange`.
+
+To exercise embedded subtitles, generate a file whose format the target browser
+actually surfaces. External files can be tested with any small `.srt` or `.ass`
+through **Add subtitle file…** in the harness.
+
 ## Conventions
 
 - **No build step.** Files are loaded as-is. Do not add imports, bundlers or
@@ -117,13 +149,13 @@ persists a per-file track id, because ids are not meaningful across files.
 - **Scope all CSS** under `html.vpe-page`. Use the existing `el()` helper and
   `svg()` icon pattern rather than adding HTML templates.
 - **Respect the painting model.** UI state is written by `paint*()` methods
-  (`paintTime`, `paintVolume`, `paintSpeed`, `paintAudio`, ...), and
-  `paintAll()` calls the set after metadata/layout changes. Add new controls the
-  same way instead of mutating DOM in event handlers.
-- **Panels** (speed, audio, shortcuts) are hidden with the `hidden` attribute,
-  toggle a `.vpe-on` class on their trigger, stop click propagation, and are
-  included in `paintChrome()` / `scheduleIdleHide()`. Follow that pattern for
-  any new popover.
+  (`paintTime`, `paintVolume`, `paintSpeed`, `paintAudio`, `paintSubtitles`,
+  ...), and `paintAll()` calls the set after metadata/layout changes. Add new
+  controls the same way instead of mutating DOM in event handlers.
+- **Panels** (speed, audio, subtitles, shortcuts) are hidden with the `hidden`
+  attribute, toggle a `.vpe-on` class on their trigger, stop click propagation,
+  and are included in `paintChrome()` / `scheduleIdleHide()`. Follow that
+  pattern for any new popover.
 - **Untrusted media metadata is untrusted.** Track labels, languages and file
   names come from the media file. Build DOM with `textContent`; never interpolate
   them into `innerHTML`.
@@ -150,6 +182,18 @@ persists a per-file track id, because ids are not meaningful across files.
 - **Auto-hide / reveal logic** is split between `vpe-idle` (timer) and
   `vpe-tucked` (pointer position). Panels and dragging must keep the chrome
   visible. Re-measure the zone after fullscreen changes.
+- **The active subtitle track stays in `hidden` mode, never `showing`.**
+  `showing` would turn the browser's own caption layer back on, on top of the
+  player's overlay, and the two copies of the cue text would collide.
+- **Subtitle cue text is untrusted markup.** Rebuild `getCueAsHTML()` through
+  the `CUE_TAGS` allow-list; never pass cue text or track labels to
+  `innerHTML`.
+- **The `subCueKey` cache must be invalidated** when the active track changes,
+  a track is removed, or an external file finishes loading. Otherwise the
+  overlay keeps the previous track's cues until the next cue boundary.
+- **External subtitle Blob URLs belong to one track element.** Remove the
+  element and `URL.revokeObjectURL()` in `removeSubtitle()`; the same file can
+  be selected again without stacking rows.
 - **`chrome.storage` can reject or disappear** when the extension context is
   torn down. The `store` wrapper resolves failures on purpose; do not replace
   fire-and-forget writes with unhandled promises.

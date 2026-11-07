@@ -14,7 +14,8 @@ three default controls and nothing else. This extension replaces that page with
 an overlay on top of the very same video element, adding the things you actually
 want: **0.1x - 2.0x speed on a slider**, **resume where you stopped**, buffered
 ranges, hover frame previews, picture-in-picture, audio-track switching where
-the browser exposes it, and keyboard shortcuts on any keyboard layout.
+the browser exposes it, embedded or external subtitles, and keyboard shortcuts
+on any keyboard layout.
 
 It only activates when the tab's own URL points straight at a video file. Every
 other page on the web is left completely untouched.
@@ -33,6 +34,13 @@ other page on the web is left completely untouched.
   video. On Chromium and Brave the track list only exists when
   `brave://flags/#enable-experimental-web-platform-features` is enabled, so the
   button stays hidden until then. Safari exposes it out of the box.
+- **Subtitles, embedded or from a file.** A CC button lists every subtitle and
+  caption track the browser exposes, plus **Add subtitle file…** for a WebVTT,
+  SRT, SRT-style SUB, ASS or SSA file. The chosen embedded language is remembered
+  for the next video; an added file applies to the current one and can be
+  removed from the same list. The player paints the cues itself, so they sit
+  clear of the control bar and keep a consistent style. Embedded tracks depend
+  on the browser's demuxer; added files always work.
 - **Resume where you stopped.** The position is saved on a timer, on every seek,
   on pause and when you close the tab, and restored silently when you reopen the
   same file. A button in the bar switches saving off when you would rather not be
@@ -102,6 +110,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Back / forward | `10s` buttons, or `J` / `L` |
 | Volume | Slider plus mute, remembered between videos. Scroll up or down over the slider to change it, or `↑` / `↓` |
 | Audio track | Music-note button, shown when the file has more than one track. Pick a language from the list, or press `A` to cycle. The choice is remembered by language tag |
+| Subtitles | CC button, or `C`. Pick a track, **Off**, or **Add subtitle file…**; an added file has a **×** to remove it |
 | Picture in picture | Button, or `P` |
 | Fullscreen | Button, `F`, or double-click the picture |
 | Speed | `-` / `1.0x` / `+` group. Click the middle button for a horizontal slider from `0.1x` to `2.0x` and drag it; the `-` and `+` buttons move it by `0.1` each. Scroll over the whole group — the buttons and the open slider — to change it, or `<` / `>` |
@@ -120,6 +129,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | `↑` / `↓` | Volume up / down |
 | `M` | Mute |
 | `A` | Cycle audio track, when the file has more than one |
+| `C` | Open / close the subtitle menu |
 | `S` | Turn position saving on / off |
 | `F` | Fullscreen |
 | `P` | Picture in picture |
@@ -212,7 +222,7 @@ needs reimplementing.
 | `src/background.js` | Settings defaults and the byte-size probe used by the resume key |
 | `popup/` | Settings UI and saved-position management |
 
-Two details worth knowing:
+A few details worth knowing:
 
 - **Matching happens twice.** `include_globs` keeps the content script off
   non-video pages for speed, and `EXT_RE` re-checks the pathname in JS because a
@@ -228,6 +238,13 @@ Two details worth knowing:
   what the browser's own demuxer exposes. Chromium hides that API unless the
   experimental web-platform flag is on; when it is missing the button is hidden
   rather than pretending the file has a single track.
+- **Subtitles are split between the browser and the player.** Embedded tracks
+  are whatever `video.textTracks` exposes. An added file is decoded in the page,
+  converted to WebVTT and attached as a `<track>` with a Blob URL. The active
+  track is put in `hidden` mode, so the cues load without the browser's own
+  caption layer, and the player draws sanitized cue markup in its own overlay.
+  Only an embedded track's language is remembered (`vpe:settings.subtitleLanguage`);
+  an added file belongs to the current page.
 
 ---
 
@@ -246,6 +263,11 @@ Two details worth knowing:
 > The same applies to multiple audio tracks: they can only be listed and
 > switched when Brave exposes `video.audioTracks`, which currently requires
 > `brave://flags/#enable-experimental-web-platform-features`.
+>
+> Embedded subtitles depend on the browser's demuxer too: Chromium only exposes
+> the text tracks it can surface, and MP4 `mov_text` is commonly not among them.
+> An external WebVTT, SRT, SRT-style SUB, ASS or SSA file does not depend on the
+> container and works regardless.
 
 ---
 
@@ -281,7 +303,9 @@ the button correctly stays hidden.
 be iterated on without reloading the unpacked extension. It accepts `?src=`,
 `?resume=`, `?speed=` and `?audio=` query parameters; for example
 `harness.html?src=/tmp/multiaudio.mp4&audio=spa` starts with the Spanish track
-selected.
+selected. The subtitle button works in the harness too, so an external
+`.vtt`/`.srt`/`.ass` file can be tried with **Add subtitle file…** without
+touching the extension.
 
 After changing anything under `src/`, hit **Reload** on the extension card in
 `brave://extensions` and reload the video tab.
