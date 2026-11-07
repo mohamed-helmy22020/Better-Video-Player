@@ -58,6 +58,11 @@ other page on the web is left completely untouched.
   per notch; a trackpad glides through them.
 - **Picture-in-picture** and **fullscreen**, plus click the picture to play or
   pause and double-click for fullscreen.
+- **A right-click menu for the same controls.** Right-click the picture to get a
+  vertical menu with play/pause, the 10 second skips, speed, saving, audio,
+  subtitles, mute, picture-in-picture, fullscreen and the shortcut list. The
+  browser's own menu is replaced on the player, and the rows show the current
+  state and shortcut.
 - **The controls get out of the way.** The bar stays hidden until the mouse
   comes down towards the bottom of the screen, so moving across the picture
   leaves nothing in the way of what you are watching. Then 5 seconds without
@@ -65,10 +70,10 @@ other page on the web is left completely untouched.
   them straight back. Both halves work the same in fullscreen.
 
   The bar is held on screen whenever hiding it would get in the way: while you
-  are dragging the seek bar, while the speed slider is open, and while the
-  shortcut list is showing. The 5 second fade also waits while the video is
-  paused. The big play button in the middle is never tucked away, since it is
-  the way back into a paused video.
+  are dragging the seek bar, while a player panel or the right-click menu is
+  open, and while the shortcut list is showing. The 5 second fade also waits
+  while the video is paused. The big play button in the middle is never tucked
+  away, since it is the way back into a paused video.
 - **Keyboard shortcuts** for everything: frame stepping, digit jumps, volume,
   mute, speed, saving. They work on a non-English keyboard layout too.
 - **Nothing is uploaded or downloaded.** No analytics, no remote code, and the
@@ -113,6 +118,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Subtitles | CC button, or `C`. Pick a track, **Off**, or **Add subtitle file…**; an added file has a **×** to remove it |
 | Picture in picture | Button, or `P` |
 | Fullscreen | Button, `F`, or double-click the picture |
+| Right-click menu | Right-click the picture for the same controls in a vertical menu. `↑` / `↓`, `Home` / `End` move between rows; `Escape` closes |
 | Speed | `-` / `1.0x` / `+` group. Click the middle button for a horizontal slider from `0.1x` to `2.0x` and drag it; the `-` and `+` buttons move it by `0.1` each. Scroll over the whole group — the buttons and the open slider — to change it, or `<` / `>` |
 | Save position | Button, or `S`. Dims when off; switching it off stops new positions being written without deleting the ones already saved |
 | Shortcut list | `?` button, or `?` |

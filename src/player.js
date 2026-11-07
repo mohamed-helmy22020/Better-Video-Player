@@ -71,6 +71,8 @@
     saveOff:
       '<path d="M5 3h11l3 3v15H5V3zm2 2v5h8V5H7zm-1 8v6h10v-6H6zm7.5 1.2a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8z" fill-opacity=".35"/><path d="M4.2 2.4 2.4 4.2l3 3-3 3 1.8 1.8 3-3 3 3 1.8-1.8-3-3 3-3-1.8-1.8-3 3-3-3z"/>',
     audio: '<path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>',
+    speed:
+      '<circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.6V12l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
     subtitle:
       '<rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10.2 9.8a2.3 2.3 0 1 0 0 4.4M17 9.8a2.3 2.3 0 1 0 0 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   };
@@ -759,6 +761,13 @@ const store = {
     const note = el('div', 'vpe-note');
     note.hidden = true;
 
+    /* Right-click menu. It mirrors the control bar so the same actions are
+       reachable from the picture itself, without having to find the bar. */
+    const context = el('div', 'vpe-context');
+    context.hidden = true;
+    context.setAttribute('role', 'menu');
+    context.setAttribute('aria-label', 'Player controls');
+
     /* Custom caption layer. Native cue rendering would be one more part of the
        browser's shadow UI that cannot be styled or moved clear of the control
        bar, so the player draws the cues itself. */
@@ -766,7 +775,7 @@ const store = {
     subs.hidden = true;
 
     const ui = el('div', 'vpe-ui');
-    ui.append(center, preview, subs, bar, keys, note);
+    ui.append(center, preview, subs, bar, keys, note, context);
     stage.appendChild(ui);
 
     return {
@@ -812,6 +821,7 @@ const store = {
       volume,
       keys,
       note,
+      context,
     };
   }
 
@@ -852,6 +862,10 @@ const store = {
 
       this.dragging = false;
       this.suppressSeekPaint = false;
+      // Set when a click dismisses the context menu. The same pointer press
+      // also produces a stage click, which must not toggle playback.
+      this.suppressStageClickUntil = 0;
+      this.contextReturnFocus = null;
       this.idleTimer = 0;
       this.pointerNear = false;
       this.zoneTop = null;
@@ -1036,9 +1050,7 @@ const store = {
       });
       ui.btnMute.addEventListener('click', (e) => {
         e.stopPropagation();
-        v.muted = !v.muted;
-        this.paintVolume();
-        this.pushSettings();
+        this.toggleMute();
       });
       v.addEventListener('volumechange', () => {
         this.paintVolume();
@@ -1136,6 +1148,25 @@ const store = {
         if (file) this.addSubtitleFile(file);
       });
 
+      /* --- right-click menu --- */
+      ui.stage.addEventListener('contextmenu', (e) => {
+        const t = e.target instanceof Element ? e.target : null;
+        // The panels keep their native menu: they can contain text a user may
+        // want to copy. Everywhere else the player's own menu replaces it.
+        if (t && t.closest('.vpe-context, .vpe-speed-panel, .vpe-audio-panel, .vpe-sub-panel')) return;
+        e.preventDefault();
+        this.openContextMenu(e.clientX, e.clientY);
+      });
+      // A click inside the menu belongs to the menu, not to the picture below.
+      for (const evt of ['pointerdown', 'pointerup', 'click']) {
+        ui.context.addEventListener(evt, (e) => e.stopPropagation());
+      }
+      ui.context.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      ui.context.addEventListener('keydown', (e) => this.onContextKey(e));
+
       /* --- picture in picture / fullscreen --- */
       if (!document.pictureInPictureEnabled || typeof v.requestPictureInPicture !== 'function') {
         ui.btnPip.remove();
@@ -1180,12 +1211,28 @@ const store = {
       /* --- click-to-play on the picture, double click = fullscreen --- */
       let clickTimer = 0;
       ui.stage.addEventListener('click', (e) => {
-        if (e.target.closest('.vpe-bar') || e.target.closest('.vpe-keys')) return;
+        // The press that dismissed the context menu also lands here; it must
+        // not start playback as a side effect.
+        if (Date.now() < this.suppressStageClickUntil) return;
+        if (
+          e.target.closest('.vpe-bar') ||
+          e.target.closest('.vpe-keys') ||
+          e.target.closest('.vpe-context')
+        ) {
+          return;
+        }
         clearTimeout(clickTimer);
         clickTimer = setTimeout(() => this.togglePlay(), 220);
       });
       ui.stage.addEventListener('dblclick', (e) => {
-        if (e.target.closest('.vpe-bar') || e.target.closest('.vpe-keys')) return;
+        if (Date.now() < this.suppressStageClickUntil) return;
+        if (
+          e.target.closest('.vpe-bar') ||
+          e.target.closest('.vpe-keys') ||
+          e.target.closest('.vpe-context')
+        ) {
+          return;
+        }
         clearTimeout(clickTimer);
         this.toggleFullscreen();
       });
@@ -1231,6 +1278,15 @@ const store = {
         }
         if (this.ui.subPanel.hidden === false && !(t && t.closest('.vpe-sub-wrap'))) {
           this.closeSubtitlePanel();
+        }
+        if (this.ui.context.hidden === false && !(t && t.closest('.vpe-context'))) {
+          // Dismissing the menu with a left click also produces a click on the
+          // picture. Swallow that one so the menu does not play/pause the video
+          // on its way out.
+          if (e.button === 0 && t && this.ui.stage.contains(t)) {
+            this.suppressStageClickUntil = Date.now() + 350;
+          }
+          this.closeContextMenu();
         }
       });
 
@@ -1407,6 +1463,12 @@ const store = {
       v.volume = r.value;
       // Painted even when the number did not move: clearing the mute above is
       // itself a visible change, and assigning the same volume raises no event.
+      this.paintVolume();
+      this.pushSettings();
+    }
+
+    toggleMute() {
+      this.v.muted = !this.v.muted;
       this.paintVolume();
       this.pushSettings();
     }
@@ -1609,6 +1671,7 @@ const store = {
       this.ui.audioWrap.hidden = !multi;
       if (!multi) {
         this.closeAudioPanel();
+        this.paintContextMenu();
         return;
       }
 
@@ -1642,6 +1705,7 @@ const store = {
         });
         this.ui.audioList.append(item);
       });
+      this.paintContextMenu();
     }
 
     toggleAudioPanel() {
@@ -1848,6 +1912,7 @@ const store = {
           this.subtitleRow(p.name, p.sub, track === active, () => this.selectSubtitle(track), removable)
         );
       });
+      this.paintContextMenu();
     }
 
     subtitleRow(name, sub, active, onSelect, removable) {
@@ -2081,6 +2146,237 @@ const store = {
       this.ui.btnKeys.classList.toggle('vpe-on', open);
       this.paintChrome();
       this.scheduleIdleHide();
+    }
+
+    /* ---------------- right-click menu ---------------- */
+
+    /**
+     * The menu is the control bar in vertical form. It floats free of the bar
+     * so it works even while the chrome is tucked away, and it is rebuilt from
+     * the current state each time it opens.
+     */
+    openContextMenu(x, y) {
+      const menu = this.ui.context;
+      this.contextReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+      // One popover at a time: an open bar panel would overlap the menu and
+      // its trigger would stay highlighted behind it.
+      this.closeSpeedPanel();
+      this.closeAudioPanel();
+      this.closeSubtitlePanel();
+      if (this.ui.keys.hidden === false) this.toggleKeys();
+      this.wake();
+
+      const px = Number.isFinite(x) ? x : window.innerWidth / 2;
+      const py = Number.isFinite(y) ? y : window.innerHeight / 2;
+      menu.style.left = Math.round(px) + 'px';
+      menu.style.top = Math.round(py) + 'px';
+      menu.hidden = false;
+      this.paintContextMenu();
+
+      // Measure after the rows exist, then keep the whole menu on screen. The
+      // CSS max-width/max-height keep this clamp well defined on tiny windows.
+      const r = menu.getBoundingClientRect();
+      const pad = 8;
+      menu.style.left = Math.round(clamp(px, pad, Math.max(pad, window.innerWidth - r.width - pad))) + 'px';
+      menu.style.top = Math.round(clamp(py, pad, Math.max(pad, window.innerHeight - r.height - pad))) + 'px';
+
+      const first = menu.querySelector('.vpe-context-item');
+      if (first) first.focus({ preventScroll: true });
+      this.paintChrome();
+      this.scheduleIdleHide();
+    }
+
+    closeContextMenu(restoreFocus = false) {
+      if (this.ui.context.hidden) return;
+      this.ui.context.hidden = true;
+      this.ui.context.textContent = '';
+      const prev = this.contextReturnFocus;
+      this.contextReturnFocus = null;
+      if (restoreFocus && prev && prev.isConnected && typeof prev.focus === 'function') {
+        prev.focus({ preventScroll: true });
+      }
+      this.paintChrome();
+      this.scheduleIdleHide();
+    }
+
+    /** Rebuild the rows so labels and icons match the current player state. */
+    paintContextMenu() {
+      const menu = this.ui.context;
+      if (menu.hidden) return;
+
+      // A repaint can happen while the menu is open (play, pause, volume...).
+      // Keep keyboard focus on the same row instead of dropping it to <body>.
+      const focusIndex = menu.contains(document.activeElement)
+        ? Array.from(menu.querySelectorAll('.vpe-context-item')).indexOf(document.activeElement)
+        : -1;
+
+      const v = this.v;
+      const playing = !v.paused && !v.ended;
+      const muted = v.muted || v.volume === 0;
+      const rate = Math.round(v.playbackRate * 100) / 100;
+      const saving = this.savingEnabled();
+      const tracks = this.audioTracks();
+      const audioIndex = Math.max(0, tracks.findIndex((t) => t.enabled));
+      const audio = tracks.length ? this.audioTrackParts(tracks[audioIndex], audioIndex).name : '';
+      const subTracks = this.subtitleTracks();
+      const subtitle = this.activeSubtitle
+        ? this.subtitleParts(this.activeSubtitle, subTracks.indexOf(this.activeSubtitle)).name
+        : 'Off';
+      const inPip = !!document.pictureInPictureElement;
+      const fullscreen = !!document.fullscreenElement;
+
+      menu.textContent = '';
+      const add = (row) => menu.append(this.contextRow(row));
+      const separator = () => menu.append(el('div', 'vpe-context-sep'));
+
+      add({
+        icon: playing ? ICON.pause : ICON.play,
+        label: playing ? 'Pause' : 'Play',
+        hint: 'Space',
+        onSelect: () => this.togglePlay(),
+      });
+      add({
+        text: '\u221210',
+        label: 'Back 10 seconds',
+        hint: 'J',
+        onSelect: () => this.skip(-SKIP_STEP),
+      });
+      add({
+        text: '+10',
+        label: 'Forward 10 seconds',
+        hint: 'L',
+        onSelect: () => this.skip(SKIP_STEP),
+      });
+      separator();
+      add({
+        icon: ICON.speed,
+        label: 'Playback speed',
+        sub: rate.toFixed(1) + 'x',
+        hint: '< / >',
+        onSelect: () => this.toggleSpeedPanel(),
+      });
+      add({
+        icon: saving ? ICON.saveOn : ICON.saveOff,
+        label: saving ? 'Turn off position saving' : 'Turn on position saving',
+        hint: 'S',
+        onSelect: () => this.toggleSaving(),
+      });
+      // Mirror the bar exactly: the audio picker only exists with more than one
+      // track, and the PiP button is removed when the browser cannot do it.
+      if (this.ui.audioWrap.hidden === false) {
+        add({
+          icon: ICON.audio,
+          label: 'Audio track',
+          sub: audio,
+          hint: 'A',
+          onSelect: () => this.toggleAudioPanel(),
+        });
+      }
+      add({
+        icon: ICON.subtitle,
+        label: 'Subtitles',
+        sub: subtitle,
+        hint: 'C',
+        onSelect: () => this.toggleSubtitlePanel(),
+      });
+      add({
+        icon: muted ? ICON.volMute : ICON.volMax,
+        label: muted ? 'Unmute' : 'Mute',
+        hint: 'M',
+        onSelect: () => this.toggleMute(),
+      });
+      separator();
+      if (this.ui.btnPip.isConnected) {
+        add({
+          icon: ICON.pip,
+          label: inPip ? 'Exit picture in picture' : 'Picture in picture',
+          hint: 'P',
+          onSelect: () => this.togglePip(),
+        });
+      }
+      add({
+        icon: fullscreen ? ICON.fsExit : ICON.fsEnter,
+        label: fullscreen ? 'Exit fullscreen' : 'Fullscreen',
+        hint: 'F',
+        onSelect: () => this.toggleFullscreen(),
+      });
+      add({
+        text: '?',
+        label: 'Keyboard shortcuts',
+        hint: '?',
+        onSelect: () => this.toggleKeys(),
+      });
+
+      if (focusIndex >= 0) {
+        const items = menu.querySelectorAll('.vpe-context-item');
+        const next = items[Math.min(focusIndex, items.length - 1)];
+        if (next) next.focus({ preventScroll: true });
+      }
+    }
+
+    contextRow({ icon, text, label, sub, hint, onSelect }) {
+      const item = el('button', 'vpe-context-item');
+      item.type = 'button';
+      item.setAttribute('role', 'menuitem');
+
+      const glyph = el('span', 'vpe-context-icon');
+      if (icon) glyph.innerHTML = svg(icon);
+      else glyph.textContent = text || '';
+
+      const body = el('span', 'vpe-context-body');
+      const main = el('span', 'vpe-context-label');
+      main.textContent = label;
+      body.append(main);
+      if (sub) {
+        const secondary = el('span', 'vpe-context-sub');
+        secondary.textContent = sub;
+        body.append(secondary);
+      }
+
+      const key = el('span', 'vpe-context-hint');
+      key.textContent = hint || '';
+
+      item.append(glyph, body, key);
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.closeContextMenu();
+        onSelect();
+      });
+      return item;
+    }
+
+    onContextKey(e) {
+      const items = Array.from(this.ui.context.querySelectorAll('.vpe-context-item'));
+      if (!items.length) return;
+      const index = items.indexOf(document.activeElement);
+      const focusAt = (i) => {
+        e.preventDefault();
+        e.stopPropagation();
+        items[(i + items.length) % items.length].focus({ preventScroll: true });
+      };
+
+      switch (e.key) {
+        case 'ArrowDown':
+          focusAt(index === -1 ? 0 : index + 1);
+          return;
+        case 'ArrowUp':
+          focusAt(index === -1 ? items.length - 1 : index - 1);
+          return;
+        case 'Home':
+          focusAt(0);
+          return;
+        case 'End':
+          focusAt(items.length - 1);
+          return;
+        case 'Escape':
+          e.preventDefault();
+          e.stopPropagation();
+          this.closeContextMenu(true);
+          return;
+        default:
+          return;
+      }
     }
 
     /* ---------------- painting ---------------- */
@@ -2386,6 +2682,7 @@ const store = {
       this.ui.stage.classList.toggle('vpe-playing', playing);
       this.ui.center.hidden = playing;
       this.scheduleIdleHide();
+      this.paintContextMenu();
     }
 
     paintVolume() {
@@ -2394,6 +2691,7 @@ const store = {
       this.ui.btnMute.innerHTML = svg(muted ? ICON.volMute : v.volume > 0.5 ? ICON.volMax : ICON.volLow);
       if (document.activeElement !== this.ui.volume) this.ui.volume.value = String(muted ? 0 : v.volume);
       this.ui.volume.classList.toggle('vpe-off', muted);
+      this.paintContextMenu();
     }
 
     paintSpeed() {
@@ -2412,6 +2710,7 @@ const store = {
       if (document.activeElement !== this.ui.speedSlider) {
         this.ui.speedSlider.value = String(tenths);
       }
+      this.paintContextMenu();
     }
 
     paintSave() {
@@ -2420,6 +2719,7 @@ const store = {
       this.ui.btnSave.classList.toggle('vpe-off', !on);
       this.ui.btnSave.title = on ? 'Saving position: on  (S)' : 'Saving position: off  (S)';
       this.ui.btnSave.setAttribute('aria-pressed', on ? 'true' : 'false');
+      this.paintContextMenu();
     }
 
     showNote(text) {
@@ -2492,7 +2792,8 @@ const store = {
         this.ui.speedPanel.hidden === false ||
         this.ui.audioPanel.hidden === false ||
         this.ui.subPanel.hidden === false ||
-        this.ui.keys.hidden === false;
+        this.ui.keys.hidden === false ||
+        this.ui.context.hidden === false;
       this.ui.stage.classList.toggle('vpe-tucked', !show);
     }
 
@@ -2509,6 +2810,7 @@ const store = {
         if (this.ui.audioPanel.hidden === false) return;
         if (this.ui.subPanel.hidden === false) return;
         if (this.ui.keys.hidden === false) return;
+        if (this.ui.context.hidden === false) return;
         this.ui.stage.classList.add('vpe-idle');
       }, IDLE_HIDE_MS);
     }
@@ -2518,6 +2820,10 @@ const store = {
     onKey(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
+      // While the context menu has focus it owns the plain keys: the menu's
+      // own handler deals with arrows, Home/End and Escape, and Space/Enter
+      // must reach the focused row as a normal button activation.
+      if (this.ui.context.hidden === false && t instanceof Node && this.ui.context.contains(t)) return;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       // Focused controls keep their native key handling (arrows on the sliders).
       if (t === this.ui.volume || t === this.ui.seek || t === this.ui.speedSlider) return;
@@ -2624,7 +2930,14 @@ const store = {
         case 'S':
           this.toggleSaving();
           return handled();
+        case 'ContextMenu':
+          this.openContextMenu();
+          return handled();
         case 'Escape':
+          if (this.ui.context.hidden === false) {
+            this.closeContextMenu(true);
+            return handled();
+          }
           if (!this.ui.speedPanel.hidden) {
             this.closeSpeedPanel();
             return handled();

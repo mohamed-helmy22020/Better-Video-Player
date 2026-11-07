@@ -156,6 +156,12 @@ through **Add subtitle file…** in the harness.
   attribute, toggle a `.vpe-on` class on their trigger, stop click propagation,
   and are included in `paintChrome()` / `scheduleIdleHide()`. Follow that
   pattern for any new popover.
+- **The right-click menu mirrors the bar.** `paintContextMenu()` rebuilds its
+  rows from current state and is called from the `paint*()` methods, so a row's
+  label and icon cannot drift from the bar. Labels are written with
+  `textContent` because track names are untrusted; icons come from `ICON`
+  through `svg()`. A new control-bar action that should be reachable from the
+  picture belongs in that list too.
 - **Untrusted media metadata is untrusted.** Track labels, languages and file
   names come from the media file. Build DOM with `textContent`; never interpolate
   them into `innerHTML`.
@@ -194,6 +200,20 @@ through **Add subtitle file…** in the harness.
 - **External subtitle Blob URLs belong to one track element.** Remove the
   element and `URL.revokeObjectURL()` in `removeSubtitle()`; the same file can
   be selected again without stacking rows.
+- **A click that dismisses the right-click menu must not reach the stage.**
+  `suppressStageClickUntil` swallows the click/dblclick pair that follows the
+  dismissing pointer press. Without it, closing the menu also toggles playback
+  (or enters fullscreen on a double click).
+- **Keys inside the open right-click menu belong to the menu.** `onKey()` returns
+  early when the event target is inside `.vpe-context`; the menu's own handler
+  deals with arrows, `Home`/`End` and `Escape`, while `Space`/`Enter` reach the
+  focused row as a normal button activation.
+- **The right-click menu is rebuilt while it is open.** Play, pause, volume and
+  track changes repaint it, so `paintContextMenu()` has to remember and restore
+  the focused row index or keyboard focus drops to `<body>`.
+- **Native context menu suppression is scoped to the player.** The panels keep
+  their browser menu; only `contextmenu` events elsewhere on the stage are
+  replaced.
 - **`chrome.storage` can reject or disappear** when the extension context is
   torn down. The `store` wrapper resolves failures on purpose; do not replace
   fire-and-forget writes with unhandled promises.
