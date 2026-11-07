@@ -127,6 +127,10 @@ the rest.
   allow-list, never injected with `innerHTML`.
 - `vpe:settings.subtitleLanguage` is only for embedded tracks, because a
   language tag is meaningful across files. An added file is session-only.
+- `vpe:settings.wordLookupUrl` is the template for clickable subtitle words. It
+  is read by the player and never written by it. A template without
+  `${word}`, or one that does not resolve to an `http:`/`https:` URL, leaves
+  words as plain text. Changing it must set `subCueKey = null` and re-render.
 - `updateSubtitleText()` caches a key built from the active cues' id, timing and
   text. `subCueKey` must be reset whenever the active track changes, a track is
   removed, or an external file finishes loading. `timeupdate` and `seeked` also

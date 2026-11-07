@@ -41,6 +41,14 @@ other page on the web is left completely untouched.
   removed from the same list. The player paints the cues itself, so they sit
   clear of the control bar and keep a consistent style. Embedded tracks depend
   on the browser's demuxer; added files always work.
+- **Clickable subtitle words (optional).** Set a **Word lookup URL** in the
+  popup that contains `${word}` (for example
+  `https://translate.google.com/?sl=auto&tl=ar&text=${word}&op=translate` or
+  `www.example.com/${word}`); every word in a cue becomes a link that opens
+  that URL with the word URL-encoded in a new tab. Bare hosts are prefixed with
+  `https://`, only `http:`/`https:` targets open, and a template without
+  `${word}` leaves the words as plain text. The template is applied live, so
+  changing it re-renders the current cue.
 - **Resume where you stopped.** The position is saved on a timer, on every seek,
   on pause and when you close the tab, and restored silently when you reopen the
   same file. A button in the bar switches saving off when you would rather not be
@@ -195,6 +203,7 @@ Click the extension icon:
 | Default speed | `1.0x` | Applied on load, remembered between videos |
 | Save position every | `15` seconds | Also configurable to 5, 10, 30 or 60 |
 | Saved positions | &mdash; | Shows how many are stored, and **Clear all** removes them |
+| Word lookup URL | empty | Template containing `${word}`; makes every subtitle word a link that opens the URL with the word URL-encoded in a new tab. Bare hosts get `https://`; only `http:`/`https:` targets open |
 
 Positions are saved when the timer fires, when you seek, when you pause, when
 the tab is hidden, and on `pagehide`/`beforeunload`. When a video plays to the
@@ -251,6 +260,14 @@ A few details worth knowing:
   caption layer, and the player draws sanitized cue markup in its own overlay.
   Only an embedded track's language is remembered (`vpe:settings.subtitleLanguage`);
   an added file belongs to the current page.
+- **Subtitle words can be links.** When `vpe:settings.wordLookupUrl` contains
+  `${word}`, cue text is split into words (Intl.Segmenter when available, a
+  Unicode-aware regex otherwise) and each word is rendered as an `<a
+  target="_blank" rel="noopener noreferrer">`. Markup tags survive; cue text
+  never reaches `innerHTML` or a URL unsanitized, and only `http:`/`https:`
+  targets are produced. The cue layer keeps `pointer-events: none` and only the
+  words are clickable, so clicks on words do not toggle playback or enter
+  fullscreen.
 
 ---
 

@@ -31,6 +31,18 @@
 
     <div class="divider"></div>
 
+    <label class="row vpe-url-row">
+      <span>Word lookup URL</span>
+      <input type="url" id="wordLookupUrl" placeholder="https://translate.google.com/?sl=auto&tl=ar&text=${word}&op=translate" />
+    </label>
+    <p class="hint vpe-url-hint" id="wordLookupHint">
+      Include <code>${word}</code> where the clicked word should go. Bare hosts are prefixed with
+      <code>https://</code>. Only <code>http:</code>/<code>https:</code> targets open; leave blank to
+      disable clickable words.
+    </p>
+
+    <div class="divider"></div>
+
     <div class="row">
       <span id="count">Checking saved positions...</span>
       <button id="clear" class="danger" disabled>Clear all</button>

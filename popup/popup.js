@@ -6,7 +6,7 @@ const POS_PREFIX = 'vpe:pos:';
 // Only used to fill in gaps. The full set lives in background.js, and anything
 // stored wins - so this staying short cannot silently reset a setting. Keep the
 // two in step though, or a setting missing here reads as undefined in the UI.
-const DEFAULTS = { enabled: true, saveEverySec: 15, savePositions: true, speed: 1, volume: 1, muted: false, audioLanguage: '', subtitleLanguage: '' };
+const DEFAULTS = { enabled: true, saveEverySec: 15, savePositions: true, speed: 1, volume: 1, muted: false, audioLanguage: '', subtitleLanguage: '', wordLookupUrl: '' };
 
 const $ = (id) => document.getElementById(id);
 
@@ -62,6 +62,21 @@ function buildSpeedOptions(select) {
   }
 }
 
+const WORD_LOOKUP_HINT =
+  'Include ${word} where the clicked word should go. Bare hosts are prefixed with https://. Only http:/https: targets open; leave blank to disable clickable words.';
+
+function refreshWordLookupHint(value) {
+  const hint = $('wordLookupHint');
+  const v = String(value == null ? $('wordLookupUrl').value : value).trim();
+  if (v && !v.includes('${word}')) {
+    hint.textContent = 'Missing ${word} placeholder; words stay plain text.';
+    hint.classList.add('vpe-url-warn');
+  } else {
+    hint.textContent = WORD_LOOKUP_HINT;
+    hint.classList.remove('vpe-url-warn');
+  }
+}
+
 function render() {
   $('enabled').checked = settings.enabled !== false;
 
@@ -70,6 +85,9 @@ function render() {
 
   const every = Number(settings.saveEverySec);
   $('interval').value = String([5, 10, 15, 30, 60].includes(every) ? every : 15);
+
+  $('wordLookupUrl').value = String(settings.wordLookupUrl || '');
+  refreshWordLookupHint(settings.wordLookupUrl || '');
 }
 
 async function renderCount() {
@@ -97,6 +115,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   $('interval').addEventListener('change', async (e) => {
     await saveSettings({ saveEverySec: Number(e.target.value) });
+  });
+
+  $('wordLookupUrl').addEventListener('input', (e) => {
+    refreshWordLookupHint(e.target.value);
+  });
+  $('wordLookupUrl').addEventListener('change', async (e) => {
+    const value = String(e.target.value || '').trim();
+    await saveSettings({ wordLookupUrl: value });
+    refreshWordLookupHint(value);
+    if (value && !value.includes('${word}')) flash('Missing ${word} placeholder');
   });
 
   $('clear').addEventListener('click', async () => {

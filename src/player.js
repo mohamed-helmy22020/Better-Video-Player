@@ -416,9 +416,87 @@ const store = {
   // live DOM.
   const CUE_TAGS = new Set(['B', 'I', 'U', 'BR', 'RUBY', 'RT', 'SPAN']);
 
-  function appendCueNode(node, parent) {
+  // Word lookup is configured by the user in the popup. The template is only
+  // ever used to build an http(s) URL with the encoded word substituted in:
+  // anything else (javascript:, data:, a template without the placeholder) is
+  // ignored, and cue text itself never reaches a URL or innerHTML.
+  const WORD_PLACEHOLDER = '${word}';
+  let wordSegmenter; // undefined until probed; null when unavailable
+
+  function wordLookupHref(template, word) {
+    const raw = String(template || '').trim();
+    if (!raw || !raw.includes(WORD_PLACEHOLDER)) return null;
+    const filled = raw.split(WORD_PLACEHOLDER).join(encodeURIComponent(word));
+    // Accept both a full URL and the bare "www.example.com/${word}" form.
+    const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(filled) ? filled : 'https://' + filled;
+    try {
+      const url = new URL(withScheme);
+      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function cueWordSegmenter() {
+    if (wordSegmenter !== undefined) return wordSegmenter;
+    try {
+      wordSegmenter =
+        typeof Intl.Segmenter === 'function'
+          ? new Intl.Segmenter(undefined, { granularity: 'word' })
+          : null;
+    } catch {
+      wordSegmenter = null;
+    }
+    return wordSegmenter;
+  }
+
+  function appendCueWord(parent, word, template) {
+    const href = wordLookupHref(template, word);
+    if (!href) {
+      parent.appendChild(document.createTextNode(word));
+      return;
+    }
+    const link = document.createElement('a');
+    link.className = 'vpe-word';
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = word;
+    parent.appendChild(link);
+  }
+
+  /**
+   * Split text nodes into word links, leaving the markup around them alone so
+   * bold/italic/ruby formatting survives. Intl.Segmenter knows where words end
+   * in scripts that do not use spaces; the regex is for engines without it.
+   */
+  function appendCueText(parent, text, template) {
+    if (!text) return;
+    if (!template) {
+      parent.appendChild(document.createTextNode(text));
+      return;
+    }
+
+    const segmenter = cueWordSegmenter();
+    if (segmenter) {
+      for (const part of segmenter.segment(text)) {
+        if (part.isWordLike) appendCueWord(parent, part.segment, template);
+        else parent.appendChild(document.createTextNode(part.segment));
+      }
+      return;
+    }
+
+    const runs =
+      text.match(/[\p{L}\p{N}\p{M}]+(?:['\u2018\u2019-][\p{L}\p{N}\p{M}]+)*|[^\p{L}\p{N}\p{M}]+/gu) || [text];
+    for (const run of runs) {
+      if (/[\p{L}\p{N}\p{M}]/u.test(run)) appendCueWord(parent, run, template);
+      else parent.appendChild(document.createTextNode(run));
+    }
+  }
+
+  function appendCueNode(node, parent, template) {
     if (node.nodeType === 3) {
-      parent.appendChild(document.createTextNode(node.data));
+      appendCueText(parent, node.data, template);
       return;
     }
     if (node.nodeType !== 1) return;
@@ -428,29 +506,29 @@ const store = {
       return;
     }
     if (!CUE_TAGS.has(tag)) {
-      for (const child of node.childNodes) appendCueNode(child, parent);
+      for (const child of node.childNodes) appendCueNode(child, parent, template);
       return;
     }
     const copy = document.createElement(tag.toLowerCase());
-    for (const child of node.childNodes) appendCueNode(child, copy);
+    for (const child of node.childNodes) appendCueNode(child, copy, template);
     parent.appendChild(copy);
   }
 
-  function cueToFragment(cue) {
+  function cueToFragment(cue, template) {
     const wrap = document.createElement('div');
     wrap.className = 'vpe-sub-cue';
     try {
       if (typeof cue.getCueAsHTML === 'function') {
         const source = cue.getCueAsHTML();
         if (source) {
-          for (const child of source.childNodes) appendCueNode(child, wrap);
+          for (const child of source.childNodes) appendCueNode(child, wrap, template);
           return wrap;
         }
       }
     } catch {
       /* fall through to plain text */
     }
-    wrap.textContent = String(cue.text || '').replace(/<[^>]*>/g, '');
+    appendCueText(wrap, String(cue.text || '').replace(/<[^>]*>/g, ''), template);
     return wrap;
   }
 
@@ -853,6 +931,10 @@ const store = {
       // only until the user makes one on this page, so a late-arriving track
       // can still be matched to the remembered language.
       this.subtitleLanguage = String(this.settings.subtitleLanguage || '').toLowerCase();
+      // User-configured URL template with a ${word} placeholder. Empty means the
+      // subtitle words are plain text. The template is only ever read here and
+      // in cue rendering; it is never persisted by the player.
+      this.wordLookupUrl = String(this.settings.wordLookupUrl || '');
       this.activeSubtitle = null;
       this.subtitlesBound = false;
       this.subtitleTouched = false;
@@ -904,6 +986,21 @@ const store = {
       this.paintAll();
       this.bind();
       this.startSaveTimer();
+
+      // The popup can change the word-lookup template while this tab is open;
+      // re-render the current cue with the new template instead of waiting for
+      // the next cue boundary.
+      if (chrome && chrome.storage && chrome.storage.onChanged && typeof chrome.storage.onChanged.addListener === 'function') {
+        chrome.storage.onChanged.addListener((changes, area) => {
+          if (area !== 'local' || !changes || !changes['vpe:settings']) return;
+          const next = changes['vpe:settings'].newValue || {};
+          const nextTemplate = String(next.wordLookupUrl || '');
+          if (nextTemplate === this.wordLookupUrl) return;
+          this.wordLookupUrl = nextTemplate;
+          this.subCueKey = null;
+          this.updateSubtitleText();
+        });
+      }
 
       v.addEventListener(
         'loadedmetadata',
@@ -1217,7 +1314,8 @@ const store = {
         if (
           e.target.closest('.vpe-bar') ||
           e.target.closest('.vpe-keys') ||
-          e.target.closest('.vpe-context')
+          e.target.closest('.vpe-context') ||
+          e.target.closest('.vpe-word')
         ) {
           return;
         }
@@ -1229,7 +1327,8 @@ const store = {
         if (
           e.target.closest('.vpe-bar') ||
           e.target.closest('.vpe-keys') ||
-          e.target.closest('.vpe-context')
+          e.target.closest('.vpe-context') ||
+          e.target.closest('.vpe-word')
         ) {
           return;
         }
@@ -2123,7 +2222,7 @@ const store = {
         box.hidden = true;
         return;
       }
-      for (const cue of cues) box.append(cueToFragment(cue));
+      for (const cue of cues) box.append(cueToFragment(cue, this.wordLookupUrl));
       box.hidden = false;
     }
 

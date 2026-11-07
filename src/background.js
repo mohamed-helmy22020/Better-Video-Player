@@ -18,6 +18,7 @@ const DEFAULT_SETTINGS = {
   muted: false,
   audioLanguage: '',
   subtitleLanguage: '',
+  wordLookupUrl: '',
 };
 
 /* ------------------------------------------------------------------ */

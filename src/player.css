@@ -758,6 +758,27 @@ html.vpe-page .vpe-sub-cue + .vpe-sub-cue {
   margin-top: 0.2em;
 }
 
+/* Clickable subtitle words. The cue layer stays pointer-events:none so it
+   never steals drags from the picture; only the words themselves are live. */
+html.vpe-page .vpe-subs .vpe-word {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.55);
+  text-underline-offset: 0.12em;
+  text-decoration-thickness: 0.06em;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+html.vpe-page .vpe-subs .vpe-word:hover,
+html.vpe-page .vpe-subs .vpe-word:focus-visible {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  text-decoration-color: currentColor;
+  outline: none;
+}
+
 /* ------------------------------------------------------------ context menu */
 
 /* The right-click menu is a vertical copy of the control bar. It is fixed to

@@ -95,6 +95,32 @@ input[type="checkbox"] {
   cursor: pointer;
 }
 
+input[type="url"] {
+  min-width: 0;
+  flex: 1 1 0;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-2);
+  color: var(--fg);
+  font: inherit;
+}
+
+.vpe-url-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 0;
+}
+
+.vpe-url-row span {
+  color: var(--fg-dim);
+}
+
+.vpe-url-warn {
+  color: #ff9d9d;
+}
+
 .hint {
   margin: 10px 0 0;
   color: #7d7d88;
