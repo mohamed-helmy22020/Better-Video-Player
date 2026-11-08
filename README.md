@@ -36,7 +36,8 @@ other page on the web is left completely untouched.
   button stays hidden until then. Safari exposes it out of the box.
 - **Subtitles, embedded or from a file.** A CC button lists every subtitle and
   caption track the browser exposes, plus **Add subtitle file…** for a WebVTT,
-  SRT, SRT-style SUB, ASS or SSA file. The chosen embedded language is remembered
+  SRT, SRT-style SUB, ASS or SSA file. A subtitle file can also be dragged and
+  dropped onto the player to load it. The chosen embedded language is remembered
   for the next video; an added file applies to the current one and can be
   removed from the same list. The player paints the cues itself, so they sit
   clear of the control bar and keep a consistent style. Embedded tracks depend
@@ -124,7 +125,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Back / forward | `10s` buttons, or `J` / `L` |
 | Volume | Slider plus mute, remembered between videos. Scroll up or down over the slider to change it, or `↑` / `↓` |
 | Audio track | Music-note button, shown when the file has more than one track. Pick a language from the list, or press `A` to cycle. The choice is remembered by language tag |
-| Subtitles | CC button, or `C`. Pick a track, **Off**, or **Add subtitle file…**; an added file has a **×** to remove it |
+| Subtitles | CC button, or `C`. Pick a track, **Off**, or **Add subtitle file…**; an added file has a **×** to remove it. A subtitle file can also be dragged and dropped onto the player |
 | Picture in picture | Button, or `P` |
 | Fullscreen | Button, `F`, or double-click the picture |
 | Right-click menu | Right-click the picture for the same controls in a vertical menu. `↑` / `↓`, `Home` / `End` move between rows; `Escape` closes |

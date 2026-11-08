@@ -15,6 +15,7 @@
       this.bindSubtitleTracks();
       this.paintAll();
       this.bind();
+      this.bindDragDrop();
       this.startSaveTimer();
 
       // The popup can change the word-lookup template while this tab is open;

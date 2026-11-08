@@ -182,6 +182,35 @@ html.vpe-page .vpe-sub-cue + .vpe-sub-cue {
   margin-top: 0.2em;
 }
 
+/* Drag-and-drop target shown while a subtitle file is being dragged over the
+   player. It is pointer-events:none so it never blocks the drop reaching the
+   stage, and it sits above the cue layer but below the control bar. */
+html.vpe-page .vpe-drop {
+  position: absolute;
+  inset: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 14px;
+  background: rgba(16, 16, 19, 0.55);
+  color: #fff;
+  font:
+    600 16px/1.3 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  z-index: 4;
+}
+
+html.vpe-page .vpe-drop[hidden] {
+  display: none !important;
+}
+
 /* Clickable subtitle words. The cue layer stays pointer-events:none so it
    never steals drags from the picture; only the words themselves are live. */
 html.vpe-page .vpe-subs .vpe-word {

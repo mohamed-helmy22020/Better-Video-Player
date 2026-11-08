@@ -107,6 +107,7 @@
         "src/js/player-audio.js",
         "src/js/player-subtitles.js",
         "src/js/player-subtitles-ext.js",
+        "src/js/player-dragdrop.js",
         "src/js/player-position.js",
         "src/js/player-contextmenu.js",
         "src/js/player-thumb.js",
