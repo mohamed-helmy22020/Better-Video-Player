@@ -45,7 +45,8 @@ other page on the web is left completely untouched.
   popup that contains `${word}` (for example
   `https://translate.google.com/?sl=auto&tl=ar&text=${word}&op=translate` or
   `www.example.com/${word}`); every word in a cue becomes a link that opens
-  that URL with the word URL-encoded in a new tab. Bare hosts are prefixed with
+  that URL with the word URL-encoded in a new tab. Links are unstyled until
+  hovered, so subtitles keep their normal look. Bare hosts are prefixed with
   `https://`, only `http:`/`https:` targets open, and a template without
   `${word}` leaves the words as plain text. The template is applied live, so
   changing it re-renders the current cue.

@@ -24,7 +24,12 @@ html.vpe-page .vpe-stage {
   inset: 0;
   background: #000;
   overflow: hidden;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   -webkit-user-select: none;
   user-select: none;
 }
@@ -79,7 +84,9 @@ html.vpe-page .vpe-center {
   cursor: pointer;
   pointer-events: auto;
   z-index: 3;
-  transition: transform 0.14s ease, background 0.14s ease;
+  transition:
+    transform 0.14s ease,
+    background 0.14s ease;
 }
 
 html.vpe-page .vpe-center:hover {
@@ -98,10 +105,17 @@ html.vpe-page .vpe-bar {
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 22px 12px 10px;
+  padding: 0px 12px 10px;
   pointer-events: auto;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.55) 55%, transparent 100%);
-  transition: opacity 0.22s ease, transform 0.22s ease;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.88) 0%,
+    rgba(0, 0, 0, 0.55) 55%,
+    transparent 100%
+  );
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
   z-index: 4;
 }
 
@@ -198,7 +212,9 @@ html.vpe-page .vpe-knob {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
   opacity: 0;
   transform: scale(0.7);
-  transition: opacity 0.14s ease, transform 0.14s ease;
+  transition:
+    opacity 0.14s ease,
+    transform 0.14s ease;
   pointer-events: none;
 }
 
@@ -215,8 +231,13 @@ html.vpe-page .vpe-bar.vpe-stalled .vpe-knob {
 }
 
 @keyframes vpe-pulse {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 1; }
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 /* ------------------------------------------------- hover preview (scrub) */
@@ -262,7 +283,12 @@ html.vpe-page .vpe-prevtime {
   padding: 5px 2px 1px;
   text-align: center;
   color: #fff;
-  font: 600 12.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font:
+    600 12.5px/1 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -312,7 +338,12 @@ html.vpe-page .vpe-speed,
 html.vpe-page .vpe-btn-keys {
   width: auto;
   padding: 0 9px;
-  font: 600 13px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    600 13px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   letter-spacing: 0.2px;
 }
 
@@ -342,7 +373,12 @@ html.vpe-page .vpe-btn-keys.vpe-on {
 
 html.vpe-page .vpe-time {
   margin: 0 4px 0 8px;
-  font: 500 13px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font:
+    500 13px/1 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
   font-variant-numeric: tabular-nums;
   color: rgba(255, 255, 255, 0.88);
   white-space: nowrap;
@@ -436,7 +472,12 @@ html.vpe-page .vpe-speed-panel {
 html.vpe-page .vpe-speed-val {
   text-align: center;
   color: #fff;
-  font: 700 17px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    700 17px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   font-variant-numeric: tabular-nums;
   margin-bottom: 10px;
 }
@@ -446,7 +487,12 @@ html.vpe-page .vpe-speed-scale {
   justify-content: space-between;
   margin-top: 2px;
   color: #9a9aa2;
-  font: 500 11px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    500 11px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -464,7 +510,11 @@ html.vpe-page .vpe-speed-slider {
 html.vpe-page .vpe-speed-slider::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 3px;
-  background: linear-gradient(to right, var(--vpe-accent) var(--vpe-fill, 47%), rgba(255, 255, 255, 0.18) var(--vpe-fill, 47%));
+  background: linear-gradient(
+    to right,
+    var(--vpe-accent) var(--vpe-fill, 47%),
+    rgba(255, 255, 255, 0.18) var(--vpe-fill, 47%)
+  );
 }
 
 html.vpe-page .vpe-speed-slider::-webkit-slider-thumb {
@@ -552,7 +602,12 @@ html.vpe-page .vpe-audio-item {
   color: #fff;
   cursor: pointer;
   text-align: left;
-  font: 500 13px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    500 13px/1.35 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
 html.vpe-page .vpe-audio-item:hover {
@@ -648,7 +703,12 @@ html.vpe-page .vpe-sub-item {
   color: #fff;
   cursor: pointer;
   text-align: left;
-  font: 500 13px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    500 13px/1.35 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
 html.vpe-page .vpe-sub-item:hover {
@@ -701,7 +761,12 @@ html.vpe-page .vpe-sub-remove {
   background: transparent;
   color: rgba(255, 255, 255, 0.55);
   cursor: pointer;
-  font: 600 18px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    600 18px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
 html.vpe-page .vpe-sub-remove:hover {
@@ -720,7 +785,12 @@ html.vpe-page .vpe-sub-add {
   color: #fff;
   cursor: pointer;
   text-align: left;
-  font: 500 13px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    500 13px/1.35 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
 html.vpe-page .vpe-sub-add:hover {
@@ -740,7 +810,12 @@ html.vpe-page .vpe-subs {
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.62);
   color: #fff;
-  font: 600 clamp(15px, 2.4vw, 27px)/1.32 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    600 clamp(15px, 2.4vw, 27px)/1.32 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   text-align: center;
   white-space: pre-line;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
@@ -762,20 +837,23 @@ html.vpe-page .vpe-sub-cue + .vpe-sub-cue {
    never steals drags from the picture; only the words themselves are live. */
 html.vpe-page .vpe-subs .vpe-word {
   color: inherit;
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.55);
-  text-underline-offset: 0.12em;
-  text-decoration-thickness: 0.06em;
+  text-decoration: none;
   pointer-events: auto;
   cursor: pointer;
   border-radius: 2px;
+  transition:
+    background 0.12s ease,
+    text-decoration-color 0.12s ease;
 }
 
 html.vpe-page .vpe-subs .vpe-word:hover,
 html.vpe-page .vpe-subs .vpe-word:focus-visible {
   color: #fff;
   background: rgba(255, 255, 255, 0.18);
+  text-decoration: underline;
   text-decoration-color: currentColor;
+  text-underline-offset: 0.12em;
+  text-decoration-thickness: 0.06em;
   outline: none;
 }
 
@@ -798,7 +876,12 @@ html.vpe-page .vpe-context {
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
   pointer-events: auto;
   z-index: 8;
-  font: 500 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    500 13px/1.3 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   cursor: default;
 }
 
@@ -834,7 +917,12 @@ html.vpe-page .vpe-context-icon {
   display: grid;
   place-items: center;
   color: rgba(255, 255, 255, 0.9);
-  font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font:
+    700 11px/1 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
   letter-spacing: -0.2px;
 }
 
@@ -868,7 +956,12 @@ html.vpe-page .vpe-context-sub {
 html.vpe-page .vpe-context-hint {
   flex: 0 0 auto;
   color: rgba(255, 255, 255, 0.43);
-  font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font:
+    500 11px/1 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
   white-space: nowrap;
 }
 
@@ -889,7 +982,12 @@ html.vpe-page .vpe-note {
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  font: 500 13px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    500 13px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   opacity: 0;
   transition: opacity 0.35s ease;
   pointer-events: none;
@@ -933,7 +1031,12 @@ html.vpe-page .vpe-keyrow kbd {
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  font: 600 11.5px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font:
+    600 11.5px/1.3 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
   color: #fff;
   white-space: nowrap;
 }
