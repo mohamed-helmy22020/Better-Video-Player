@@ -312,11 +312,16 @@
         // The press that dismissed the context menu also lands here; it must
         // not start playback as a side effect.
         if (Date.now() < this.suppressStageClickUntil) return;
+        if (e.target.closest(".vpe-word")) {
+          // Opening a word lookup should not leave playback running behind
+          // the new tab.
+          if (this.v && !this.v.paused) this.v.pause();
+          return;
+        }
         if (
           e.target.closest(".vpe-bar") ||
           e.target.closest(".vpe-keys") ||
-          e.target.closest(".vpe-context") ||
-          e.target.closest(".vpe-word")
+          e.target.closest(".vpe-context")
         ) {
           return;
         }
@@ -325,11 +330,16 @@
       });
       ui.stage.addEventListener("dblclick", (e) => {
         if (Date.now() < this.suppressStageClickUntil) return;
+        if (e.target.closest(".vpe-word")) {
+          // Opening a word lookup should not leave playback running behind
+          // the new tab.
+          if (this.v && !this.v.paused) this.v.pause();
+          return;
+        }
         if (
           e.target.closest(".vpe-bar") ||
           e.target.closest(".vpe-keys") ||
-          e.target.closest(".vpe-context") ||
-          e.target.closest(".vpe-word")
+          e.target.closest(".vpe-context")
         ) {
           return;
         }
