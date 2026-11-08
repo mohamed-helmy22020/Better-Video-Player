@@ -5,6 +5,21 @@
   function buildUI(video) {
     document.documentElement.classList.add("vpe-page");
 
+    // Give the tab a proper favicon instead of the browser's default video icon.
+    try {
+      const href =
+        (chrome && chrome.runtime && typeof chrome.runtime.getURL === "function")
+          ? chrome.runtime.getURL("icons/icon32.png")
+          : "../../icons/icon32.png";
+      const link = document.createElement("link");
+      link.rel = "icon";
+      link.type = "image/png";
+      link.href = href;
+      (document.head || document.documentElement).appendChild(link);
+    } catch {
+      /* ignore: favicon is cosmetic */
+    }
+
     // Chrome/Brave render their own control strip for bare video documents.
     for (const n of document.querySelectorAll(
       "media-controls, #media-controls, .media-controls",
