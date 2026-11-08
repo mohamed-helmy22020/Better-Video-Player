@@ -232,10 +232,10 @@ needs reimplementing.
 | File | Role |
 |---|---|
 | `manifest.json` | MV3 manifest. 46 URL globs across 23 video extensions, narrowed again in JS |
-| `src/identity.js` | URL matching, file name extraction and the `name + size` resume key |
-| `src/player.js` | Builds the UI, wires the controls, handles resume and shortcuts |
-| `src/player.css` | All styles, scoped under `html.vpe-page` so nothing leaks onto other pages |
-| `src/background.js` | Settings defaults and the byte-size probe used by the resume key |
+| `src/js/identity.js` | URL matching, file name extraction and the `name + size` resume key |
+| `src/js/boot.js` (+ `src/js/player-*.js`, `src/js/build-ui.js`, ...) | Builds the UI, wires the controls, handles resume and shortcuts |
+| `src/css/*.css` | All styles, scoped under `html.vpe-page` so nothing leaks onto other pages |
+| `src/js/background.js` | Settings defaults and the byte-size probe used by the resume key |
 | `popup/` | Settings UI and saved-position management |
 
 A few details worth knowing:

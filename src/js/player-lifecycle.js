@@ -1,0 +1,68 @@
+(() => {
+  const VPE = globalThis.__VPE__;
+  const Player = VPE.Player;
+  const { ID, PAGE_URL, SPEEDS, MIN_RESUME_SEC, TAIL_SEC, SEEK_STEP, SKIP_STEP, FRAME_STEP, VOLUME_WHEEL_STEP, SPEED_WHEEL_STEP, THUMB_W, THUMB_H, IDLE_HIDE_MS, ZONE_MARGIN, THUMB_SETTLE_MS, THUMB_FETCH_BUDGET, THUMB_CACHE_MAX, ICON, clamp, detents, PUNCT_BY_CODE, keyFromCode, stepped, store, ask, svg, el, fmt, languageName, langNames, decodeSubtitleBytes, srtToVtt, splitAssFields, assToVtt, normalizeVtt, subtitleToVtt, CUE_TAGS, WORD_PLACEHOLDER, wordLookupHref, cueWordSegmenter, appendCueWord, appendCueText, appendCueNode, cueToFragment, debounce, waitForVideo, buildUI } = VPE;
+  Object.assign(Player.prototype, {
+    start() {
+      const v = this.v;
+
+      // Audio stays at its original pitch when the rate is slowed down.
+      if ("preservesPitch" in v) v.preservesPitch = true;
+      if ("webkitPreservesPitch" in v) v.webkitPreservesPitch = true;
+
+      this.applyVolumeFromSettings();
+      this.applySpeedFromSettings();
+      this.bindSubtitleTracks();
+      this.paintAll();
+      this.bind();
+      this.startSaveTimer();
+
+      // The popup can change the word-lookup template while this tab is open;
+      // re-render the current cue with the new template instead of waiting for
+      // the next cue boundary.
+      if (
+        chrome &&
+        chrome.storage &&
+        chrome.storage.onChanged &&
+        typeof chrome.storage.onChanged.addListener === "function"
+      ) {
+        chrome.storage.onChanged.addListener((changes, area) => {
+          if (area !== "local" || !changes || !changes["vpe:settings"]) return;
+          const next = changes["vpe:settings"].newValue || {};
+          const nextTemplate = String(next.wordLookupUrl || "");
+          if (nextTemplate === this.wordLookupUrl) return;
+          this.wordLookupUrl = nextTemplate;
+          this.subCueKey = null;
+          this.updateSubtitleText();
+        });
+      }
+
+      v.addEventListener(
+        "loadedmetadata",
+        () => {
+          this.restore();
+          this.bindAudioTracks();
+          this.syncAudio(true);
+          this.paintAll();
+        },
+        { once: true },
+      );
+
+      // If metadata already arrived before we wired up (cached file).
+      if (v.readyState >= 1) {
+        this.restore();
+        this.bindAudioTracks();
+        this.syncAudio(true);
+        this.paintAll();
+      }
+    },
+
+    startSaveTimer() {
+      // "save every N seconds" while actually playing.
+      setInterval(() => {
+        if (!this.v.paused && !this.v.ended) this.persist();
+      }, this.saveEveryMs);
+    },
+
+  });
+})();

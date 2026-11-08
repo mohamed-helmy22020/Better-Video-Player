@@ -1,0 +1,19 @@
+/* Better Video Player - injected UI */
+
+html.vpe-page,
+html.vpe-page body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+}
+
+html.vpe-page video::-webkit-media-controls,
+html.vpe-page video::-webkit-media-controls-enclosure,
+html.vpe-page video::-webkit-media-controls-panel,
+html.vpe-page video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  opacity: 0 !important;
+}
+

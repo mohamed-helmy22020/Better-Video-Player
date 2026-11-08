@@ -1,0 +1,52 @@
+/* ------------------------------------------------- hover preview (scrub) */
+
+html.vpe-page .vpe-preview {
+  position: absolute;
+  /* The frame plus the 4px padding either side. Driven by the same custom
+     property the canvas is sized from, so the box can never end up narrower
+     than the picture inside it. */
+  width: calc(var(--vpe-thumb-w, 192px) + 8px);
+  padding: 4px;
+  border-radius: 8px;
+  background: rgba(10, 10, 12, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  transform: translateX(-50%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.13s ease;
+  pointer-events: none;
+  z-index: 5;
+}
+
+html.vpe-page .vpe-preview.vpe-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Collapses to nothing until a frame is available, so unbuffered positions
+   show just the timestamp instead of a big empty box. */
+/* The canvas is snapped to full height rather than transitioned: a height
+   transition on a replaced element such as <canvas> never advances, leaving
+   the frame decoded but stuck at zero height. */
+html.vpe-page .vpe-thumb {
+  display: block;
+  width: var(--vpe-thumb-w, 192px);
+  height: 0;
+  border-radius: 5px;
+  background-color: #000;
+}
+
+html.vpe-page .vpe-prevtime {
+  padding: 5px 2px 1px;
+  text-align: center;
+  color: #fff;
+  font:
+    600 12.5px/1 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+

@@ -1,0 +1,47 @@
+/* ---------------------------------------------------------------- stage */
+
+html.vpe-page .vpe-stage {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  overflow: hidden;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html.vpe-page .vpe-stage video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  display: block;
+  outline: none;
+}
+
+html.vpe-page .vpe-stage:fullscreen {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+html.vpe-page .vpe-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  color: #fff;
+  --vpe-accent: #4c8dff;
+}
+
+html.vpe-page .vpe-ui [hidden] {
+  display: none !important;
+}
+

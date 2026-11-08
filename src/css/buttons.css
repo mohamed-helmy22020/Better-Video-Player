@@ -1,0 +1,92 @@
+/* ------------------------------------------------------------ button row */
+
+html.vpe-page .vpe-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+html.vpe-page .vpe-spacer {
+  flex: 1 1 auto;
+}
+
+html.vpe-page .vpe-b {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.12s ease;
+}
+
+html.vpe-page .vpe-b:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+html.vpe-page .vpe-b:active {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+html.vpe-page .vpe-b:focus-visible {
+  outline: 2px solid var(--vpe-accent);
+  outline-offset: 1px;
+}
+
+html.vpe-page .vpe-chip,
+html.vpe-page .vpe-speed,
+html.vpe-page .vpe-btn-keys {
+  width: auto;
+  padding: 0 9px;
+  font:
+    600 13px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  letter-spacing: 0.2px;
+}
+
+html.vpe-page .vpe-speed.vpe-on {
+  background: var(--vpe-accent);
+  color: #fff;
+}
+
+/* Dimmed state: a non-normal speed, or position saving switched off. */
+html.vpe-page .vpe-b.vpe-off {
+  color: #74747e;
+}
+
+html.vpe-page .vpe-b.vpe-off:hover {
+  color: #a8a8b2;
+}
+
+html.vpe-page .vpe-btn-keys {
+  font-size: 14px;
+  opacity: 0.75;
+}
+
+html.vpe-page .vpe-btn-keys.vpe-on {
+  background: var(--vpe-accent);
+  opacity: 1;
+}
+
+html.vpe-page .vpe-time {
+  margin: 0 4px 0 8px;
+  font:
+    500 13px/1 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.88);
+  white-space: nowrap;
+}
+

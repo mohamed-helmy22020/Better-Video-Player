@@ -1,0 +1,42 @@
+/* -------------------------------------------------------------- volume */
+
+html.vpe-page .vpe-vol {
+  flex: 0 0 auto;
+  width: 84px;
+  height: 4px;
+  margin: 0 8px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+html.vpe-page .vpe-vol.vpe-off {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+html.vpe-page .vpe-vol::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+html.vpe-page .vpe-vol::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+
+html.vpe-page .vpe-vol:focus-visible {
+  outline: 2px solid var(--vpe-accent);
+  outline-offset: 4px;
+}
+

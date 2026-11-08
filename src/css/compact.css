@@ -1,0 +1,30 @@
+/* ------------------------------------------------------------ compact ui */
+
+@media (max-width: 620px) {
+  html.vpe-page .vpe-vol {
+    display: none;
+  }
+  html.vpe-page .vpe-time {
+    font-size: 12px;
+    margin-left: 4px;
+  }
+}
+
+@media (max-width: 430px) {
+  html.vpe-page .vpe-btn-keys,
+  html.vpe-page .vpe-btn-pip,
+  html.vpe-page .vpe-audio-wrap,
+  /* Secondary controls give way first: the speed button still opens the full
+     slider, and saving is available from the keyboard and the popup. */
+  html.vpe-page .vpe-speed-step,
+  html.vpe-page .vpe-btn-save {
+    display: none;
+  }
+  html.vpe-page .vpe-row {
+    gap: 0;
+  }
+  html.vpe-page .vpe-time {
+    font-size: 11px;
+    margin-left: 0;
+  }
+}

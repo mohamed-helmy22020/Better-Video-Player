@@ -95,14 +95,55 @@
       })();
     </script>
 
-    <link rel="stylesheet" href="../../src/player.css" />
-    <script src="../../src/identity.js"></script>
+    <link rel="stylesheet" href="../../src/css/base.css" />
+    <link rel="stylesheet" href="../../src/css/stage.css" />
+    <link rel="stylesheet" href="../../src/css/center.css" />
+    <link rel="stylesheet" href="../../src/css/bar.css" />
+    <link rel="stylesheet" href="../../src/css/seek.css" />
+    <link rel="stylesheet" href="../../src/css/preview.css" />
+    <link rel="stylesheet" href="../../src/css/buttons.css" />
+    <link rel="stylesheet" href="../../src/css/volume.css" />
+    <link rel="stylesheet" href="../../src/css/speed.css" />
+    <link rel="stylesheet" href="../../src/css/audio.css" />
+    <link rel="stylesheet" href="../../src/css/subtitles.css" />
+    <link rel="stylesheet" href="../../src/css/context.css" />
+    <link rel="stylesheet" href="../../src/css/note.css" />
+    <link rel="stylesheet" href="../../src/css/shortcuts.css" />
+    <link rel="stylesheet" href="../../src/css/compact.css" />
+    <script src="../../src/js/identity.js"></script>
+    <script src="../../src/js/ns.js"></script>
+    <script src="../../src/js/constants.js"></script>
+    <script src="../../src/js/keymap.js"></script>
+    <script src="../../src/js/helpers.js"></script>
+    <script src="../../src/js/store.js"></script>
+    <script src="../../src/js/dom.js"></script>
+    <script src="../../src/js/format.js"></script>
+    <script src="../../src/js/subtitle-parse.js"></script>
+    <script src="../../src/js/cue-render.js"></script>
+    <script src="../../src/js/build-ui.js"></script>
+    <script src="../../src/js/player-core.js"></script>
+    <script src="../../src/js/player-lifecycle.js"></script>
+    <script src="../../src/js/player-bind.js"></script>
+    <script src="../../src/js/player-resume.js"></script>
+    <script src="../../src/js/player-persistence.js"></script>
+    <script src="../../src/js/player-playback.js"></script>
+    <script src="../../src/js/player-speed.js"></script>
+    <script src="../../src/js/player-audio.js"></script>
+    <script src="../../src/js/player-subtitles.js"></script>
+    <script src="../../src/js/player-subtitles-ext.js"></script>
+    <script src="../../src/js/player-position.js"></script>
+    <script src="../../src/js/player-contextmenu.js"></script>
+    <script src="../../src/js/player-thumb.js"></script>
+    <script src="../../src/js/player-paint.js"></script>
+    <script src="../../src/js/player-idle.js"></script>
+    <script src="../../src/js/player-keyboard.js"></script>
+    <script src="../../src/js/player-settings.js"></script>
     <script>
       const ID = globalThis.__VPE_ID__;
       ID.isDirectVideo = () => true;
       ID.fileNameOf = () => globalThis.__VPE_HARNESS_SRC__.split('/').pop().split('?')[0].toLowerCase();
     </script>
-    <script src="../../src/player.js"></script>
+    <script src="../../src/js/boot.js"></script>
   </head>
   <body></body>
 </html>

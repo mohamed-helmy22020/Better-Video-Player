@@ -1,0 +1,266 @@
+(() => {
+  const VPE = globalThis.__VPE__;
+  const Player = VPE.Player;
+  const { ID, PAGE_URL, SPEEDS, MIN_RESUME_SEC, TAIL_SEC, SEEK_STEP, SKIP_STEP, FRAME_STEP, VOLUME_WHEEL_STEP, SPEED_WHEEL_STEP, THUMB_W, THUMB_H, IDLE_HIDE_MS, ZONE_MARGIN, THUMB_SETTLE_MS, THUMB_FETCH_BUDGET, THUMB_CACHE_MAX, ICON, clamp, detents, PUNCT_BY_CODE, keyFromCode, stepped, store, ask, svg, el, fmt, languageName, langNames, decodeSubtitleBytes, srtToVtt, splitAssFields, assToVtt, normalizeVtt, subtitleToVtt, CUE_TAGS, WORD_PLACEHOLDER, wordLookupHref, cueWordSegmenter, appendCueWord, appendCueText, appendCueNode, cueToFragment, debounce, waitForVideo, buildUI } = VPE;
+  Object.assign(Player.prototype, {
+    /* ---------------- right-click menu ---------------- */
+
+    /**
+     * The menu is the control bar in vertical form. It floats free of the bar
+     * so it works even while the chrome is tucked away, and it is rebuilt from
+     * the current state each time it opens.
+     */
+    openContextMenu(x, y) {
+      const menu = this.ui.context;
+      this.contextReturnFocus =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+
+      // One popover at a time: an open bar panel would overlap the menu and
+      // its trigger would stay highlighted behind it.
+      this.closeSpeedPanel();
+      this.closeAudioPanel();
+      this.closeSubtitlePanel();
+      if (this.ui.keys.hidden === false) this.toggleKeys();
+      this.wake();
+
+      const px = Number.isFinite(x) ? x : window.innerWidth / 2;
+      const py = Number.isFinite(y) ? y : window.innerHeight / 2;
+      menu.style.left = Math.round(px) + "px";
+      menu.style.top = Math.round(py) + "px";
+      menu.hidden = false;
+      this.paintContextMenu();
+
+      // Measure after the rows exist, then keep the whole menu on screen. The
+      // CSS max-width/max-height keep this clamp well defined on tiny windows.
+      const r = menu.getBoundingClientRect();
+      const pad = 8;
+      menu.style.left =
+        Math.round(
+          clamp(px, pad, Math.max(pad, window.innerWidth - r.width - pad)),
+        ) + "px";
+      menu.style.top =
+        Math.round(
+          clamp(py, pad, Math.max(pad, window.innerHeight - r.height - pad)),
+        ) + "px";
+
+      const first = menu.querySelector(".vpe-context-item");
+      if (first) first.focus({ preventScroll: true });
+      this.paintChrome();
+      this.scheduleIdleHide();
+    },
+
+    closeContextMenu(restoreFocus = false) {
+      if (this.ui.context.hidden) return;
+      this.ui.context.hidden = true;
+      this.ui.context.textContent = "";
+      const prev = this.contextReturnFocus;
+      this.contextReturnFocus = null;
+      if (
+        restoreFocus &&
+        prev &&
+        prev.isConnected &&
+        typeof prev.focus === "function"
+      ) {
+        prev.focus({ preventScroll: true });
+      }
+      this.paintChrome();
+      this.scheduleIdleHide();
+    },
+
+    /** Rebuild the rows so labels and icons match the current player state. */
+    paintContextMenu() {
+      const menu = this.ui.context;
+      if (menu.hidden) return;
+
+      // A repaint can happen while the menu is open (play, pause, volume...).
+      // Keep keyboard focus on the same row instead of dropping it to <body>.
+      const focusIndex = menu.contains(document.activeElement)
+        ? Array.from(menu.querySelectorAll(".vpe-context-item")).indexOf(
+            document.activeElement,
+          )
+        : -1;
+
+      const v = this.v;
+      const playing = !v.paused && !v.ended;
+      const muted = v.muted || v.volume === 0;
+      const rate = Math.round(v.playbackRate * 100) / 100;
+      const saving = this.savingEnabled();
+      const tracks = this.audioTracks();
+      const audioIndex = Math.max(
+        0,
+        tracks.findIndex((t) => t.enabled),
+      );
+      const audio = tracks.length
+        ? this.audioTrackParts(tracks[audioIndex], audioIndex).name
+        : "";
+      const subTracks = this.subtitleTracks();
+      const subtitle = this.activeSubtitle
+        ? this.subtitleParts(
+            this.activeSubtitle,
+            subTracks.indexOf(this.activeSubtitle),
+          ).name
+        : "Off";
+      const inPip = !!document.pictureInPictureElement;
+      const fullscreen = !!document.fullscreenElement;
+
+      menu.textContent = "";
+      const add = (row) => menu.append(this.contextRow(row));
+      const separator = () => menu.append(el("div", "vpe-context-sep"));
+
+      add({
+        icon: playing ? ICON.pause : ICON.play,
+        label: playing ? "Pause" : "Play",
+        hint: "Space",
+        onSelect: () => this.togglePlay(),
+      });
+      add({
+        text: "\u221210",
+        label: "Back 10 seconds",
+        hint: "J",
+        onSelect: () => this.skip(-SKIP_STEP),
+      });
+      add({
+        text: "+10",
+        label: "Forward 10 seconds",
+        hint: "L",
+        onSelect: () => this.skip(SKIP_STEP),
+      });
+      separator();
+      add({
+        icon: ICON.speed,
+        label: "Playback speed",
+        sub: rate.toFixed(1) + "x",
+        hint: "< / >",
+        onSelect: () => this.toggleSpeedPanel(),
+      });
+      add({
+        icon: saving ? ICON.saveOn : ICON.saveOff,
+        label: saving ? "Turn off position saving" : "Turn on position saving",
+        hint: "S",
+        onSelect: () => this.toggleSaving(),
+      });
+      // Mirror the bar exactly: the audio picker only exists with more than one
+      // track, and the PiP button is removed when the browser cannot do it.
+      if (this.ui.audioWrap.hidden === false) {
+        add({
+          icon: ICON.audio,
+          label: "Audio track",
+          sub: audio,
+          hint: "A",
+          onSelect: () => this.toggleAudioPanel(),
+        });
+      }
+      add({
+        icon: ICON.subtitle,
+        label: "Subtitles",
+        sub: subtitle,
+        hint: "C",
+        onSelect: () => this.toggleSubtitlePanel(),
+      });
+      add({
+        icon: muted ? ICON.volMute : ICON.volMax,
+        label: muted ? "Unmute" : "Mute",
+        hint: "M",
+        onSelect: () => this.toggleMute(),
+      });
+      separator();
+      if (this.ui.btnPip.isConnected) {
+        add({
+          icon: ICON.pip,
+          label: inPip ? "Exit picture in picture" : "Picture in picture",
+          hint: "P",
+          onSelect: () => this.togglePip(),
+        });
+      }
+      add({
+        icon: fullscreen ? ICON.fsExit : ICON.fsEnter,
+        label: fullscreen ? "Exit fullscreen" : "Fullscreen",
+        hint: "F",
+        onSelect: () => this.toggleFullscreen(),
+      });
+      add({
+        text: "?",
+        label: "Keyboard shortcuts",
+        hint: "?",
+        onSelect: () => this.toggleKeys(),
+      });
+
+      if (focusIndex >= 0) {
+        const items = menu.querySelectorAll(".vpe-context-item");
+        const next = items[Math.min(focusIndex, items.length - 1)];
+        if (next) next.focus({ preventScroll: true });
+      }
+    },
+
+    contextRow({ icon, text, label, sub, hint, onSelect }) {
+      const item = el("button", "vpe-context-item");
+      item.type = "button";
+      item.setAttribute("role", "menuitem");
+
+      const glyph = el("span", "vpe-context-icon");
+      if (icon) glyph.innerHTML = svg(icon);
+      else glyph.textContent = text || "";
+
+      const body = el("span", "vpe-context-body");
+      const main = el("span", "vpe-context-label");
+      main.textContent = label;
+      body.append(main);
+      if (sub) {
+        const secondary = el("span", "vpe-context-sub");
+        secondary.textContent = sub;
+        body.append(secondary);
+      }
+
+      const key = el("span", "vpe-context-hint");
+      key.textContent = hint || "";
+
+      item.append(glyph, body, key);
+      item.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.closeContextMenu();
+        onSelect();
+      });
+      return item;
+    },
+
+    onContextKey(e) {
+      const items = Array.from(
+        this.ui.context.querySelectorAll(".vpe-context-item"),
+      );
+      if (!items.length) return;
+      const index = items.indexOf(document.activeElement);
+      const focusAt = (i) => {
+        e.preventDefault();
+        e.stopPropagation();
+        items[(i + items.length) % items.length].focus({
+          preventScroll: true,
+        });
+      };
+
+      switch (e.key) {
+        case "ArrowDown":
+          focusAt(index === -1 ? 0 : index + 1);
+          return;
+        case "ArrowUp":
+          focusAt(index === -1 ? items.length - 1 : index - 1);
+          return;
+        case "Home":
+          focusAt(0);
+          return;
+        case "End":
+          focusAt(items.length - 1);
+          return;
+        case "Escape":
+          e.preventDefault();
+          e.stopPropagation();
+          this.closeContextMenu(true);
+          return;
+        default:
+          return;
+      }
+    },
+
+  });
+})();

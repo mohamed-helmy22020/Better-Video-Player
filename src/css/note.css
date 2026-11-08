@@ -1,0 +1,27 @@
+/* ---------------------------------------------------------- note toast */
+
+html.vpe-page .vpe-note {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font:
+    500 13px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 6;
+}
+
+html.vpe-page .vpe-note.vpe-visible {
+  opacity: 1;
+}
+

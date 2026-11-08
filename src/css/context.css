@@ -1,0 +1,114 @@
+/* ------------------------------------------------------------ context menu */
+
+/* The right-click menu is a vertical copy of the control bar. It is fixed to
+   the viewport so the cursor position is all the positioning it needs, and it
+   uses its own z-index above the panels and the shortcut sheet. */
+html.vpe-page .vpe-context {
+  position: fixed;
+  box-sizing: border-box;
+  min-width: 236px;
+  max-width: min(300px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(16, 16, 19, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+  pointer-events: auto;
+  z-index: 8;
+  font:
+    500 13px/1.3 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  cursor: default;
+}
+
+html.vpe-page .vpe-context-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+html.vpe-page .vpe-context-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html.vpe-page .vpe-context-item:focus-visible {
+  outline: 2px solid var(--vpe-accent);
+  outline-offset: -2px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html.vpe-page .vpe-context-icon {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.9);
+  font:
+    700 11px/1 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: -0.2px;
+}
+
+html.vpe-page .vpe-context-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+html.vpe-page .vpe-context-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+html.vpe-page .vpe-context-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html.vpe-page .vpe-context-sub {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11.5px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+html.vpe-page .vpe-context-hint {
+  flex: 0 0 auto;
+  color: rgba(255, 255, 255, 0.43);
+  font:
+    500 11px/1 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: nowrap;
+}
+
+html.vpe-page .vpe-context-sep {
+  height: 1px;
+  margin: 5px 6px;
+  background: rgba(255, 255, 255, 0.12);
+}
+

@@ -1,0 +1,94 @@
+/* ---------------------------------------------------------- audio tracks */
+
+html.vpe-page .vpe-audio-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+html.vpe-page .vpe-btn-audio.vpe-on {
+  background: var(--vpe-accent);
+}
+
+html.vpe-page .vpe-audio-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px + var(--vpe-audio-lift, 0px));
+  width: 244px;
+  max-height: min(320px, 60vh);
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(16, 16, 19, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+  z-index: 6;
+}
+
+html.vpe-page .vpe-audio-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html.vpe-page .vpe-audio-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  text-align: left;
+  font:
+    500 13px/1.35 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+html.vpe-page .vpe-audio-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html.vpe-page .vpe-audio-item.vpe-active {
+  background: rgba(76, 141, 255, 0.22);
+}
+
+html.vpe-page .vpe-audio-item:focus-visible {
+  outline: 2px solid var(--vpe-accent);
+  outline-offset: -2px;
+}
+
+html.vpe-page .vpe-audio-check {
+  flex: 0 0 14px;
+  width: 14px;
+  opacity: 0;
+  color: var(--vpe-accent);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+html.vpe-page .vpe-audio-item.vpe-active .vpe-audio-check {
+  opacity: 1;
+}
+
+html.vpe-page .vpe-audio-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+html.vpe-page .vpe-audio-sub {
+  display: block;
+  margin-top: 1px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+

@@ -20,10 +20,22 @@ WebGL or a custom MSE pipeline without a very good reason.
 | Path | Purpose |
 |---|---|
 | `manifest.json` | MV3 manifest. Content script runs at `document_start`, top frame only. Only the `storage` permission plus host permissions. |
-| `src/identity.js` | URL matching, file-name extraction, `name + size` resume key. Loaded before `player.js`, exposed as `globalThis.__VPE_ID__` (classic content scripts cannot use ES imports). |
-| `src/player.js` | All player UI and behaviour. `buildUI()` constructs the DOM, `Player` class wires events and paints state. |
-| `src/player.css` | All player styles. Every selector is scoped under `html.vpe-page` so nothing leaks onto ordinary pages. |
-| `src/background.js` | Service worker: settings defaults, byte-size probe for the resume key, message handlers. |
+| `src/js/identity.js` | URL matching, file-name extraction, `name + size` resume key. Loaded before `player.js`, exposed as `globalThis.__VPE_ID__` (classic content scripts cannot use ES imports). |
+| `src/js/ns.js` | Shared namespace `globalThis.__VPE__`; wires `ID` and `PAGE_URL`. |
+| `src/js/constants.js` | Constants and `ICON` map. |
+| `src/js/keymap.js` | Keyboard position mapping, wheel detents, stepped helper. |
+| `src/js/helpers.js` | `debounce`, `waitForVideo`. |
+| `src/js/store.js` | `chrome.storage` wrapper and `ask()` messenger. |
+| `src/js/dom.js` | `el()` and `svg()` DOM helpers. |
+| `src/js/format.js` | `fmt()`, `languageName()`. |
+| `src/js/subtitle-parse.js` | Subtitle file decoding and format conversion. |
+| `src/js/cue-render.js` | Subtitle cue DOM rendering and word lookup. |
+| `src/js/build-ui.js` | `buildUI()` DOM construction. |
+| `src/js/player-core.js` | `Player` constructor. |
+| `src/js/player-*.js` | `Player` methods grouped by concern (lifecycle, audio, subtitles, painting, ...). |
+| `src/js/boot.js` | Activation guards and bootstrap. |
+| `src/css/*.css` | All player styles. Every selector is scoped under `html.vpe-page` so nothing leaks onto ordinary pages. |
+| `src/js/background.js` | Service worker: settings defaults, byte-size probe for the resume key, message handlers. |
 | `popup/` | Extension popup: settings and saved-position management. |
 | `tools/devserver.py` | Dev-only static server with HTTP Range support. Required for seeking local samples. |
 | `tools/harness/harness.html` | Dev-only page that loads the real player with browser APIs stubbed out. |
@@ -43,8 +55,8 @@ bash tools/make_sample_video.sh
 python3 tools/make_icons.py
 
 # Cheap syntax check (there is no linter configured)
-node --check src/player.js
-node --check src/background.js
+node --check src/js/boot.js src/js/player-*.js src/js/build-ui.js
+node --check src/js/background.js
 node --check popup/popup.js
 ```
 
@@ -169,7 +181,7 @@ through **Add subtitle file…** in the harness.
 - **Untrusted media metadata is untrusted.** Track labels, languages and file
   names come from the media file. Build DOM with `textContent`; never interpolate
   them into `innerHTML`.
-- **Settings live in two places.** `DEFAULT_SETTINGS` in `src/background.js` is
+- **Settings live in two places.** `DEFAULT_SETTINGS` in `src/js/background.js` is
   the source of truth; `DEFAULTS` in `popup/popup.js` only fills gaps for the
   popup UI. When adding a setting, update both and remember that
   `Player.persistSettings()` does a read-modify-write that must carry over
@@ -230,3 +242,27 @@ through **Add subtitle file…** in the harness.
 shortcuts, settings, supported formats and development. Any user-visible change
 should update the relevant table or bullet there as part of the same change.
 Keep this file aligned when architecture or workflows change.
+
+## Code size and splitting (read this before editing)
+
+This codebase is intentionally split into the smallest practical units. The
+extension has no build step and no module system, so splitting is done with
+ordered classic scripts that share state through `globalThis.__VPE__`.
+
+Rules for every change:
+
+- **Prefer a new small file over growing an existing one.** If a feature or a
+  fix touches a file that is already long, extract the new behaviour into its
+  own module instead of appending to it.
+- **One concern per file.** Keep constants, helpers, parsers, rendering, DOM
+  construction, and each `Player` method group in separate files. Do not
+  re-introduce a "god file" such as the old `src/js/player-*.js`.
+- **Keep files short.** Aim for roughly 50-250 lines. If a file passes ~300
+  lines, split it by concern before adding more.
+- **Register shared state on `globalThis.__VPE__`.** Never use ES `import`/
+  `export` (MV3 content scripts cannot). Load order is declared in
+  `manifest.json` and mirrored in `tools/harness/harness.html`; update both when
+  adding a file.
+- **Assign `Player` methods in grouped files** via `Object.assign(Player.prototype, { ... })`, keeping the constructor in `src/js/player-core.js`.
+- **Run `node --check` on every touched file** and exercise the harness before
+  finishing. There is no test runner.

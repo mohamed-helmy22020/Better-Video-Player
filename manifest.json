@@ -3,17 +3,17 @@
   "name": "Better Video Player",
   "version": "1.0.0",
   "description": "Replaces the browser's bare video page with a proper player: 0.1x-2.0x speed control, buffered progress bar, keyboard shortcuts and resume-where-you-stopped.",
-
   "minimum_chrome_version": "104",
-
-  "permissions": ["storage"],
-
-  "host_permissions": ["http://*/*", "https://*/*"],
-
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
   "background": {
-    "service_worker": "src/background.js"
+    "service_worker": "src/js/background.js"
   },
-
   "action": {
     "default_title": "Better Video Player",
     "default_popup": "popup/popup.html",
@@ -24,29 +24,115 @@
       "128": "icons/icon128.png"
     }
   },
-
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-
   "content_scripts": [
     {
-      "matches": ["http://*/*", "https://*/*", "file:///*"],
-      "include_globs": [
-        "*.mp4*", "*.MP4*", "*.m4v*", "*.M4V*", "*.webm*", "*.WEBM*",
-        "*.mkv*", "*.MKV*", "*.mov*", "*.MOV*", "*.avi*", "*.AVI*",
-        "*.ogv*", "*.OGV*", "*.flv*", "*.FLV*", "*.wmv*", "*.WMV*",
-        "*.mpeg*", "*.MPEG*", "*.mpg*", "*.MPG*", "*.m2ts*", "*.M2TS*",
-        "*.mts*", "*.MTS*", "*.ts*", "*.TS*", "*.3gp*", "*.3GP*",
-        "*.3g2*", "*.3G2*", "*.f4v*", "*.F4V*", "*.mxf*", "*.MXF*",
-        "*.divx*", "*.DIVX*", "*.asf*", "*.ASF*", "*.vob*", "*.VOB*",
-        "*.rmvb*", "*.RMVB*", "*.rm*", "*.RM*"
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
       ],
-      "js": ["src/identity.js", "src/player.js"],
-      "css": ["src/player.css"],
+      "include_globs": [
+        "*.mp4*",
+        "*.MP4*",
+        "*.m4v*",
+        "*.M4V*",
+        "*.webm*",
+        "*.WEBM*",
+        "*.mkv*",
+        "*.MKV*",
+        "*.mov*",
+        "*.MOV*",
+        "*.avi*",
+        "*.AVI*",
+        "*.ogv*",
+        "*.OGV*",
+        "*.flv*",
+        "*.FLV*",
+        "*.wmv*",
+        "*.WMV*",
+        "*.mpeg*",
+        "*.MPEG*",
+        "*.mpg*",
+        "*.MPG*",
+        "*.m2ts*",
+        "*.M2TS*",
+        "*.mts*",
+        "*.MTS*",
+        "*.ts*",
+        "*.TS*",
+        "*.3gp*",
+        "*.3GP*",
+        "*.3g2*",
+        "*.3G2*",
+        "*.f4v*",
+        "*.F4V*",
+        "*.mxf*",
+        "*.MXF*",
+        "*.divx*",
+        "*.DIVX*",
+        "*.asf*",
+        "*.ASF*",
+        "*.vob*",
+        "*.VOB*",
+        "*.rmvb*",
+        "*.RMVB*",
+        "*.rm*",
+        "*.RM*"
+      ],
+      "js": [
+        "src/js/identity.js",
+        "src/js/ns.js",
+        "src/js/constants.js",
+        "src/js/keymap.js",
+        "src/js/helpers.js",
+        "src/js/store.js",
+        "src/js/dom.js",
+        "src/js/format.js",
+        "src/js/subtitle-parse.js",
+        "src/js/cue-render.js",
+        "src/js/build-ui.js",
+        "src/js/player-core.js",
+        "src/js/player-lifecycle.js",
+        "src/js/player-bind.js",
+        "src/js/player-resume.js",
+        "src/js/player-persistence.js",
+        "src/js/player-playback.js",
+        "src/js/player-speed.js",
+        "src/js/player-audio.js",
+        "src/js/player-subtitles.js",
+        "src/js/player-subtitles-ext.js",
+        "src/js/player-position.js",
+        "src/js/player-contextmenu.js",
+        "src/js/player-thumb.js",
+        "src/js/player-paint.js",
+        "src/js/player-idle.js",
+        "src/js/player-keyboard.js",
+        "src/js/player-settings.js",
+        "src/js/boot.js"
+      ],
+      "css": [
+        "src/css/base.css",
+        "src/css/stage.css",
+        "src/css/center.css",
+        "src/css/bar.css",
+        "src/css/seek.css",
+        "src/css/preview.css",
+        "src/css/buttons.css",
+        "src/css/volume.css",
+        "src/css/speed.css",
+        "src/css/audio.css",
+        "src/css/subtitles.css",
+        "src/css/context.css",
+        "src/css/note.css",
+        "src/css/shortcuts.css",
+        "src/css/compact.css"
+      ],
       "run_at": "document_start",
       "all_frames": false
     }
