@@ -206,6 +206,7 @@ Click the extension icon:
 | Save position every | `15` seconds | Also configurable to 5, 10, 30 or 60 |
 | Saved positions | &mdash; | Shows how many are stored, and **Clear all** removes them |
 | Word lookup URL | empty | Template containing `${word}`; makes every subtitle word a link that opens the URL with the word URL-encoded in a new tab. Bare hosts get `https://`; only `http:`/`https:` targets open |
+| Subtitle appearance | defaults | Font size, family, color, background color and opacity, vertical position, width, bold, italic and outline for the player's subtitle overlay |
 
 Positions are saved when the timer fires, when you seek, when you pause, when
 the tab is hidden, and on `pagehide`/`beforeunload`. When a video plays to the

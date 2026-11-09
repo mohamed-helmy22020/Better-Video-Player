@@ -152,22 +152,21 @@ html.vpe-page .vpe-sub-add:hover {
 html.vpe-page .vpe-subs {
   position: absolute;
   left: 50%;
-  bottom: 114px;
+  bottom: var(--vpe-sub-bottom, 114px);
   transform: translateX(-50%);
-  max-width: min(92%, 1000px);
+  max-width: min(var(--vpe-sub-max-width, 92%), 1000px);
   padding: 3px 10px;
   border-radius: 6px;
-  background: rgba(0, 0, 0, 0.62);
-  color: #fff;
+  background: var(--vpe-sub-bg, rgba(0, 0, 0, 0.62));
+  color: var(--vpe-sub-color, #fff);
   font:
-    600 clamp(15px, 2.4vw, 27px)/1.32 system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+    var(--vpe-sub-font-weight, 600)
+    var(--vpe-sub-font-size, clamp(15px, 2.4vw, 27px)) / 1.32
+    var(--vpe-sub-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-style: var(--vpe-sub-font-style, normal);
   text-align: center;
   white-space: pre-line;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  text-shadow: var(--vpe-sub-text-shadow, 0 1px 3px rgba(0, 0, 0, 0.9));
   pointer-events: none;
   z-index: 3;
   transition: bottom 0.22s ease;

@@ -12,6 +12,7 @@
 
       this.applyVolumeFromSettings();
       this.applySpeedFromSettings();
+      this.applySubtitleStyle();
       this.bindSubtitleTracks();
       this.paintAll();
       this.bind();
@@ -31,10 +32,13 @@
           if (area !== "local" || !changes || !changes["vpe:settings"]) return;
           const next = changes["vpe:settings"].newValue || {};
           const nextTemplate = String(next.wordLookupUrl || "");
-          if (nextTemplate === this.wordLookupUrl) return;
-          this.wordLookupUrl = nextTemplate;
-          this.subCueKey = null;
-          this.updateSubtitleText();
+          if (nextTemplate !== this.wordLookupUrl) {
+            this.wordLookupUrl = nextTemplate;
+            this.subCueKey = null;
+            this.updateSubtitleText();
+          }
+          this.settings = Object.assign({}, this.settings || {}, next);
+          this.applySubtitleStyle();
         });
       }
 

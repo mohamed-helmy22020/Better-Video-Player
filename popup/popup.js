@@ -6,7 +6,7 @@ const POS_PREFIX = 'vpe:pos:';
 // Only used to fill in gaps. The full set lives in background.js, and anything
 // stored wins - so this staying short cannot silently reset a setting. Keep the
 // two in step though, or a setting missing here reads as undefined in the UI.
-const DEFAULTS = { enabled: true, saveEverySec: 15, savePositions: true, speed: 1, volume: 1, muted: false, audioLanguage: '', subtitleLanguage: '', wordLookupUrl: '' };
+const DEFAULTS = { enabled: true, saveEverySec: 15, savePositions: true, speed: 1, volume: 1, muted: false, audioLanguage: '', subtitleLanguage: '', wordLookupUrl: '', subtitleStyle: { fontSize: 20, fontFamily: 'system', color: '#ffffff', backgroundColor: '#000000', backgroundOpacity: 0.62, bottom: 114, bold: false, italic: false, outline: true, maxWidth: 92 } };
 
 const $ = (id) => document.getElementById(id);
 
@@ -29,6 +29,14 @@ async function saveSettings(patch) {
   } catch {
     flash('Could not save that setting');
   }
+}
+
+async function saveSubtitleStyle(patch) {
+  const current =
+    settings.subtitleStyle && typeof settings.subtitleStyle === 'object'
+      ? settings.subtitleStyle
+      : { ...DEFAULTS.subtitleStyle };
+  await saveSettings({ subtitleStyle: { ...current, ...patch } });
 }
 
 async function positionKeys() {
@@ -88,6 +96,18 @@ function render() {
 
   $('wordLookupUrl').value = String(settings.wordLookupUrl || '');
   refreshWordLookupHint(settings.wordLookupUrl || '');
+
+  const st = settings.subtitleStyle || DEFAULTS.subtitleStyle;
+  $('subFontSize').value = String(st.fontSize != null ? st.fontSize : 20);
+  $('subFontFamily').value = String(st.fontFamily || 'system');
+  $('subColor').value = String(st.color || '#ffffff');
+  $('subBgColor').value = String(st.backgroundColor || '#000000');
+  $('subBgOpacity').value = String(st.backgroundOpacity != null ? st.backgroundOpacity : 0.62);
+  $('subBottom').value = String(st.bottom != null ? st.bottom : 114);
+  $('subMaxWidth').value = String(st.maxWidth != null ? st.maxWidth : 92);
+  $('subBold').checked = !!st.bold;
+  $('subItalic').checked = !!st.italic;
+  $('subOutline').checked = st.outline !== false;
 }
 
 async function renderCount() {
@@ -125,6 +145,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     await saveSettings({ wordLookupUrl: value });
     refreshWordLookupHint(value);
     if (value && !value.includes('${word}')) flash('Missing ${word} placeholder');
+  });
+
+  $('subFontSize').addEventListener('change', async (e) => {
+    await saveSubtitleStyle({ fontSize: Number(e.target.value) });
+  });
+  $('subFontFamily').addEventListener('change', async (e) => {
+    await saveSubtitleStyle({ fontFamily: e.target.value });
+  });
+  $('subColor').addEventListener('change', async (e) => {
+    await saveSubtitleStyle({ color: e.target.value });
+  });
+  $('subBgColor').addEventListener('change', async (e) => {
+    await saveSubtitleStyle({ backgroundColor: e.target.value });
+  });
+  $('subBgOpacity').addEventListener('change', async (e) => {
+    await saveSubtitleStyle({ backgroundOpacity: Number(e.target.value) });
+  });
+  $('subBottom').addEventListener('change', async (e) => {
+    await saveSubtitleStyle({ bottom: Number(e.target.value) });
+  });
+  $('subMaxWidth').addEventListener('change', async (e) => {
+    await saveSubtitleStyle({ maxWidth: Number(e.target.value) });
+  });
+  $('subBold').addEventListener('change', async (e) => {
+    await saveSubtitleStyle({ bold: e.target.checked });
+  });
+  $('subItalic').addEventListener('change', async (e) => {
+    await saveSubtitleStyle({ italic: e.target.checked });
+  });
+  $('subOutline').addEventListener('change', async (e) => {
+    await saveSubtitleStyle({ outline: e.target.checked });
   });
 
   $('clear').addEventListener('click', async () => {

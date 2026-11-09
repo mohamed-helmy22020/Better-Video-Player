@@ -19,6 +19,18 @@ const DEFAULT_SETTINGS = {
   audioLanguage: '',
   subtitleLanguage: '',
   wordLookupUrl: '',
+  subtitleStyle: {
+    fontSize: 20,
+    fontFamily: 'system',
+    color: '#ffffff',
+    backgroundColor: '#000000',
+    backgroundOpacity: 0.62,
+    bottom: 114,
+    bold: false,
+    italic: false,
+    outline: true,
+    maxWidth: 92,
+  },
 };
 
 /* ------------------------------------------------------------------ */

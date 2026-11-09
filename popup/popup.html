@@ -43,6 +43,65 @@
 
     <div class="divider"></div>
 
+    <h2>Subtitle appearance</h2>
+
+    <label class="row">
+      <span>Font size</span>
+      <input type="range" id="subFontSize" min="0" max="48" step="1" />
+    </label>
+
+    <label class="row">
+      <span>Font family</span>
+      <select id="subFontFamily">
+        <option value="system">System</option>
+        <option value="sans">Sans serif</option>
+        <option value="serif">Serif</option>
+        <option value="mono">Monospace</option>
+      </select>
+    </label>
+
+    <label class="row">
+      <span>Text color</span>
+      <input type="color" id="subColor" />
+    </label>
+
+    <label class="row">
+      <span>Background color</span>
+      <input type="color" id="subBgColor" />
+    </label>
+
+    <label class="row">
+      <span>Background opacity</span>
+      <input type="range" id="subBgOpacity" min="0" max="1" step="0.05" />
+    </label>
+
+    <label class="row">
+      <span>Vertical position</span>
+      <input type="range" id="subBottom" min="0" max="240" step="1" />
+    </label>
+
+    <label class="row">
+      <span>Max width</span>
+      <input type="range" id="subMaxWidth" min="50" max="100" step="1" />
+    </label>
+
+    <label class="row toggle">
+      <span>Bold text</span>
+      <input type="checkbox" id="subBold" />
+    </label>
+
+    <label class="row toggle">
+      <span>Italic text</span>
+      <input type="checkbox" id="subItalic" />
+    </label>
+
+    <label class="row toggle">
+      <span>Text outline</span>
+      <input type="checkbox" id="subOutline" />
+    </label>
+
+    <div class="divider"></div>
+
     <div class="row">
       <span id="count">Checking saved positions...</span>
       <button id="clear" class="danger" disabled>Clear all</button>

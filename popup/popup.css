@@ -27,6 +27,15 @@ h1 {
   font-weight: 600;
 }
 
+h2 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .row {
   display: flex;
   align-items: center;
@@ -104,6 +113,22 @@ input[type="url"] {
   background: var(--bg-2);
   color: var(--fg);
   font: inherit;
+}
+
+input[type="color"] {
+  width: 44px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-2);
+  cursor: pointer;
+}
+
+input[type="range"] {
+  flex: 1 1 0;
+  min-width: 0;
+  accent-color: var(--accent);
 }
 
 .vpe-url-row {
