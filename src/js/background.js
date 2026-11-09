@@ -25,7 +25,7 @@ const DEFAULT_SETTINGS = {
     color: '#ffffff',
     backgroundColor: '#000000',
     backgroundOpacity: 0.62,
-    bottom: 114,
+    bottom: 48,
     bold: false,
     italic: false,
     outline: true,

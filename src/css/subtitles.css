@@ -152,7 +152,9 @@ html.vpe-page .vpe-sub-add:hover {
 html.vpe-page .vpe-subs {
   position: absolute;
   left: 50%;
-  bottom: var(--vpe-sub-bottom, 114px);
+  /* The control bar only pushes the cues up when it would actually overlap
+     them; otherwise the user's chosen position is respected. */
+  bottom: max(var(--vpe-sub-bottom, 48px), 114px);
   transform: translateX(-50%);
   max-width: min(var(--vpe-sub-max-width, 92%), 1000px);
   padding: 3px 10px;
@@ -174,7 +176,7 @@ html.vpe-page .vpe-subs {
 
 html.vpe-page .vpe-stage.vpe-tucked .vpe-subs,
 html.vpe-page .vpe-stage.vpe-idle .vpe-subs {
-  bottom: 48px;
+  bottom: var(--vpe-sub-bottom, 48px);
 }
 
 html.vpe-page .vpe-sub-cue + .vpe-sub-cue {

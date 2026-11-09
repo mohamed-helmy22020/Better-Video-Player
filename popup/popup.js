@@ -6,7 +6,7 @@ const POS_PREFIX = 'vpe:pos:';
 // Only used to fill in gaps. The full set lives in background.js, and anything
 // stored wins - so this staying short cannot silently reset a setting. Keep the
 // two in step though, or a setting missing here reads as undefined in the UI.
-const DEFAULTS = { enabled: true, saveEverySec: 15, savePositions: true, speed: 1, volume: 1, muted: false, audioLanguage: '', subtitleLanguage: '', wordLookupUrl: '', subtitleStyle: { fontSize: 20, fontFamily: 'system', color: '#ffffff', backgroundColor: '#000000', backgroundOpacity: 0.62, bottom: 114, bold: false, italic: false, outline: true, maxWidth: 92 } };
+const DEFAULTS = { enabled: true, saveEverySec: 15, savePositions: true, speed: 1, volume: 1, muted: false, audioLanguage: '', subtitleLanguage: '', wordLookupUrl: '', subtitleStyle: { fontSize: 20, fontFamily: 'system', color: '#ffffff', backgroundColor: '#000000', backgroundOpacity: 0.62, bottom: 48, bold: false, italic: false, outline: true, maxWidth: 92 } };
 
 const $ = (id) => document.getElementById(id);
 
@@ -103,7 +103,7 @@ function render() {
   $('subColor').value = String(st.color || '#ffffff');
   $('subBgColor').value = String(st.backgroundColor || '#000000');
   $('subBgOpacity').value = String(st.backgroundOpacity != null ? st.backgroundOpacity : 0.62);
-  $('subBottom').value = String(st.bottom != null ? st.bottom : 114);
+  $('subBottom').value = String(st.bottom != null ? st.bottom : 48);
   $('subMaxWidth').value = String(st.maxWidth != null ? st.maxWidth : 92);
   $('subBold').checked = !!st.bold;
   $('subItalic').checked = !!st.italic;
