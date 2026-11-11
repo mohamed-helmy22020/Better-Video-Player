@@ -12,6 +12,13 @@
 
       this.applyVolumeFromSettings();
       this.applySpeedFromSettings();
+      if (Number.isFinite(this.savedSpeed)) {
+        try {
+          this.v.playbackRate = clamp(this.savedSpeed, 0.1, 2);
+        } catch {
+          /* ignore */
+        }
+      }
       this.applySubtitleStyle();
       this.bindSubtitleTracks();
       this.paintAll();

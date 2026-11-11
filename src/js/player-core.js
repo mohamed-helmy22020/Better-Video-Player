@@ -16,6 +16,20 @@
     this.audioLanguage = String(
       this.settings.audioLanguage || "",
     ).toLowerCase();
+    // Per-file choices ride on the resume record: a video resumes with the
+    // speed and audio track it was last played with, falling back to the
+    // global defaults when there is no record (or it is stale).
+    if (this.saved && Number.isFinite(this.saved.speed)) {
+      this.savedSpeed = this.saved.speed;
+    } else {
+      this.savedSpeed = null;
+    }
+    if (this.saved && this.saved.audio) {
+      this.savedAudio = String(this.saved.audio).toLowerCase();
+      this.audioLanguage = this.savedAudio;
+    } else {
+      this.savedAudio = null;
+    }
     this.audioPrefApplied = false;
     this.audioBound = false;
     this.subtitleLanguage = String(

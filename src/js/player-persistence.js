@@ -25,6 +25,8 @@
           size: this.size,
           url: ID.cleanUrl(PAGE_URL),
           at: Date.now(),
+          speed: Math.round(v.playbackRate * 100) / 100,
+          audio: this.audioLanguage || "",
         },
       });
     },

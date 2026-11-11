@@ -209,6 +209,7 @@
       this.paintAudio(tracks);
       this.closeAudioPanel();
       this.pushSettings();
+      this.savePosition();
       this.showNote("Audio: " + this.audioTrackParts(track, index).name);
     },
 

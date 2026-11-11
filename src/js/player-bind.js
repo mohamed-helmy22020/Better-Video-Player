@@ -114,6 +114,7 @@
       v.addEventListener("ratechange", () => {
         this.paintSpeed();
         this.pushSettings();
+        this.savePosition();
       });
       v.addEventListener("waiting", () =>
         this.ui.bar.classList.add("vpe-stalled"),

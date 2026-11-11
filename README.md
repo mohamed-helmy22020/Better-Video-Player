@@ -51,7 +51,7 @@ other page on the web is left completely untouched.
   `https://`, only `http:`/`https:` targets open, and a template without
   `${word}` leaves the words as plain text. The template is applied live, so
   changing it re-renders the current cue.
-- **Resume where you stopped.** The position is saved on a timer, on every seek,
+- **Resume where you stopped.** The position, speed and audio track are saved on a timer, on every seek,
   on pause and when you close the tab, and restored silently when you reopen the
   same file. A button in the bar switches saving off when you would rather not be
   tracked.
