@@ -324,8 +324,43 @@
       }
       const panel = ui.contextSubPanel;
       const list = ui.contextSubList;
-      list.textContent = "";
-      list.append(
+      this.renderContextSubtitlePanel(list);
+
+      panel.hidden = false;
+      this.paintContextSubtitlePanel();
+
+      const menu = ui.context;
+      const mr = menu.getBoundingClientRect();
+      const pr = panel.getBoundingClientRect();
+      // Align with the Subtitles row in the context menu, not the menu top.
+      const subRow = Array.from(menu.querySelectorAll(".vpe-context-item")).find(
+        (el) => /^Subtitles/.test(el.textContent.trim()),
+      );
+      const anchor = subRow ? subRow.getBoundingClientRect() : mr;
+      let left = mr.right + 8;
+      if (left + pr.width > window.innerWidth - 8) {
+        left = mr.left - pr.width - 8;
+      }
+      let top = anchor.top;
+      if (top + pr.height > window.innerHeight - 8) {
+        top = Math.max(8, window.innerHeight - pr.height - 8);
+      }
+      if (top < 8) top = 8;
+      panel.style.left = Math.round(left) + "px";
+      panel.style.top = Math.round(top) + "px";
+    },
+
+    closeContextSubtitlePanel() {
+      const ui = this.ui;
+      if (ui && ui.contextSubPanel) ui.contextSubPanel.hidden = true;
+    },
+
+    renderContextSubtitlePanel(list) {
+      const ui = this.ui;
+      const target = list || (ui && ui.contextSubList);
+      if (!target) return;
+      target.textContent = "";
+      target.append(
         this.subtitleRow("Off", "", !this.activeSubtitle, () => {
           this.selectSubtitle(null);
           this.closeContextSubtitlePanel();
@@ -335,7 +370,7 @@
       this.subtitleTracks().forEach((track, i) => {
         const p = this.subtitleParts(track, i);
         const removable = this.externalSubs.has(track) ? track : null;
-        list.append(
+        target.append(
           this.subtitleRow(
             p.name,
             p.sub,
@@ -348,37 +383,18 @@
             removable,
             (t) => {
               this.removeSubtitle(t);
-              this.paintContextSubtitlePanel();
+              if (ui && ui.contextSubList) {
+                this.renderContextSubtitlePanel(ui.contextSubList);
+              }
             },
           ),
         );
       });
-
-      panel.hidden = false;
-      this.paintContextSubtitlePanel();
-
-      const menu = ui.context;
-      const mr = menu.getBoundingClientRect();
-      const pr = panel.getBoundingClientRect();
-      let left = mr.right + 8;
-      if (left + pr.width > window.innerWidth - 8) {
-        left = mr.left - pr.width - 8;
-      }
-      let top = mr.top;
-      if (top + pr.height > window.innerHeight - 8) {
-        top = Math.max(8, window.innerHeight - pr.height - 8);
-      }
-      panel.style.left = Math.round(left) + "px";
-      panel.style.top = Math.round(top) + "px";
-    },
-
-    closeContextSubtitlePanel() {
-      const ui = this.ui;
-      if (ui && ui.contextSubPanel) ui.contextSubPanel.hidden = true;
     },
 
     paintContextSubtitlePanel() {
-      // The list is rebuilt in openContextSubtitlePanel; nothing extra needed.
+      const ui = this.ui;
+      if (ui && ui.contextSubList) this.renderContextSubtitlePanel(ui.contextSubList);
     },
 
     onContextKey(e) {
