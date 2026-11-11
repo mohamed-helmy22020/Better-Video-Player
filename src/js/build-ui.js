@@ -254,6 +254,9 @@
     keys.innerHTML = [
       ["Space / K", "Play / pause"],
       ["J / L", "Back / forward 10s"],
+      ["I / O", "Set A / B point"],
+      ["R", "Toggle A-B loop"],
+      ["X", "Clear A-B loop"],
       ["&larr; / &rarr;", "Back / forward 5s"],
       ["&uarr; / &darr;", "Volume up / down"],
       ["M", "Mute"],

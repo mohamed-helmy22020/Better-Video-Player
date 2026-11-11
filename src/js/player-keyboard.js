@@ -68,6 +68,22 @@
         case "L":
           this.skip(this.skipStep);
           return handled();
+        case "i":
+        case "I":
+          this.setABPoint("a");
+          return handled();
+        case "o":
+        case "O":
+          this.setABPoint("b");
+          return handled();
+        case "r":
+        case "R":
+          this.toggleABLoop();
+          return handled();
+        case "x":
+        case "X":
+          this.clearABLoop();
+          return handled();
         case "[":
           this.adjustSubtitleSync(-0.1);
           return handled();

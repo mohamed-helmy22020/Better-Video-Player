@@ -148,6 +148,49 @@
       this.paintABLoop();
     },
 
+    setABPoint(which) {
+      if (which === "a") {
+        this.abLoop.a = this.v.currentTime;
+        if (this.abLoop.b != null && this.abLoop.a >= this.abLoop.b) {
+          this.abLoop.b = null;
+          this.abLoop.enabled = false;
+        }
+        if (this.abLoop.a != null && this.abLoop.b != null) {
+          this.abLoop.enabled = true;
+        }
+        this.paintABLoop();
+        this.showNote("A = " + fmtT(this.abLoop.a));
+      } else {
+        this.abLoop.b = this.v.currentTime;
+        if (this.abLoop.a != null && this.abLoop.b <= this.abLoop.a) {
+          this.abLoop.a = null;
+          this.abLoop.enabled = false;
+        }
+        if (this.abLoop.a != null && this.abLoop.b != null) {
+          this.abLoop.enabled = true;
+        }
+        this.paintABLoop();
+        this.showNote("B = " + fmtT(this.abLoop.b));
+      }
+    },
+
+    toggleABLoop() {
+      const L = this.abLoop;
+      if (L.a == null || L.b == null) {
+        this.showNote("Set A and B first");
+        return;
+      }
+      L.enabled = !L.enabled;
+      this.paintABLoop();
+      this.showNote(L.enabled ? "A-B loop on" : "A-B loop off");
+    },
+
+    clearABLoop() {
+      this.abLoop = { a: null, b: null, enabled: false };
+      this.paintABLoop();
+      this.showNote("A-B loop cleared");
+    },
+
     paintABLoop() {
       const ui = this.ui;
       if (!ui || !ui.btnAB) return;

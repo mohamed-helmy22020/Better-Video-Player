@@ -23,6 +23,10 @@
     },
 
     seekTo(t) {
+      const L = this.abLoop;
+      if (L && L.enabled && L.a != null && L.b != null) {
+        if (t < L.a || t > L.b) t = L.a;
+      }
       const d = this.duration();
       const target = d > 0 ? clamp(t, 0, d - 0.05) : Math.max(0, t);
       try {

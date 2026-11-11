@@ -191,7 +191,12 @@ html.vpe-page .vpe-sub-sync-reset {
   background: transparent;
   color: #fff;
   cursor: pointer;
-  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    600 12px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
 html.vpe-page .vpe-sub-sync-step:hover,
@@ -205,6 +210,7 @@ html.vpe-page .vpe-ab-wrap {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
+  width: fit-content;
 }
 
 html.vpe-page .vpe-btn-ab.vpe-on {
@@ -249,7 +255,12 @@ html.vpe-page .vpe-ab-set {
   background: transparent;
   color: #fff;
   cursor: pointer;
-  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    600 12px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
 html.vpe-page .vpe-ab-set:hover {
@@ -277,7 +288,12 @@ html.vpe-page .vpe-ab-clear {
   background: transparent;
   color: #fff;
   cursor: pointer;
-  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    600 12px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
 html.vpe-page .vpe-ab-toggle.vpe-on {
@@ -311,10 +327,16 @@ html.vpe-page .vpe-subs {
   border-radius: 6px;
   background: var(--vpe-sub-bg, rgba(0, 0, 0, 0.62));
   color: var(--vpe-sub-color, #fff);
-  font:
-    var(--vpe-sub-font-weight, 600)
+  font: var(--vpe-sub-font-weight, 600)
     var(--vpe-sub-font-size, clamp(15px, 2.4vw, 27px)) / 1.32
-    var(--vpe-sub-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+    var(
+      --vpe-sub-font-family,
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      Roboto,
+      sans-serif
+    );
   font-style: var(--vpe-sub-font-style, normal);
   text-align: center;
   white-space: pre-line;
@@ -385,7 +407,6 @@ html.vpe-page .vpe-subs .vpe-word:focus-visible {
   text-decoration-thickness: 0.06em;
   outline: none;
 }
-
 
 /* Gear settings panel */
 html.vpe-page .vpe-gear-wrap {

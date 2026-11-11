@@ -12,7 +12,6 @@ html.vpe-page .vpe-spacer {
 
 html.vpe-page .vpe-b {
   flex: 0 0 auto;
-  width: 36px;
   height: 36px;
   padding: 8px;
   box-sizing: border-box;
@@ -99,4 +98,3 @@ html.vpe-page .vpe-time {
   color: rgba(255, 255, 255, 0.88);
   white-space: nowrap;
 }
-
