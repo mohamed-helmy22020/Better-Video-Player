@@ -240,7 +240,7 @@
         if (
           t &&
           t.closest(
-            ".vpe-context, .vpe-speed-panel, .vpe-audio-panel, .vpe-sub-panel",
+            ".vpe-context, .vpe-speed-panel, .vpe-audio-panel, .vpe-sub-panel, .vpe-ab-panel",
           )
         )
           return;
