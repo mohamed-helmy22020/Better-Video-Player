@@ -27,6 +27,7 @@
           at: Date.now(),
           speed: Math.round(v.playbackRate * 100) / 100,
           audio: this.audioLanguage || "",
+          subDelay: this.subtitleDelay || 0,
         },
       });
     },

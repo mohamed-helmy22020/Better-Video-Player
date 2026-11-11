@@ -35,8 +35,15 @@
         this.subtitleDelay = Math.min(10, Math.max(-10, next));
         this.paintSubtitleSync();
         this.pushSettings();
+        this.savePosition();
         this.subCueKey = null;
         this.updateSubtitleText();
+        this.showNote(
+          "Subtitle sync: " +
+            (this.subtitleDelay > 0 ? "+" : "") +
+            this.subtitleDelay.toFixed(1) +
+            "s",
+        );
       };
 
       const applyTyped = () => {
@@ -51,6 +58,7 @@
         );
         this.paintSubtitleSync();
         this.pushSettings();
+        this.savePosition();
         this.subCueKey = null;
         this.updateSubtitleText();
       };
@@ -68,6 +76,7 @@
         this.subtitleDelay = 0;
         this.paintSubtitleSync();
         this.pushSettings();
+        this.savePosition();
         this.subCueKey = null;
         this.updateSubtitleText();
       });
@@ -95,6 +104,22 @@
       }
 
       this.paintSubtitleSync();
+    },
+
+    adjustSubtitleSync(delta) {
+      const next = Math.round((this.subtitleDelay + (delta || 0)) * 10) / 10;
+      this.subtitleDelay = Math.min(10, Math.max(-10, next));
+      this.paintSubtitleSync();
+      this.pushSettings();
+      this.savePosition();
+      this.subCueKey = null;
+      this.updateSubtitleText();
+      this.showNote(
+        "Subtitle sync: " +
+          (this.subtitleDelay > 0 ? "+" : "") +
+          this.subtitleDelay.toFixed(1) +
+          "s",
+      );
     },
 
     paintSubtitleSync() {

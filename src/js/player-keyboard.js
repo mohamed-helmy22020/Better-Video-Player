@@ -68,6 +68,12 @@
         case "L":
           this.skip(this.skipStep);
           return handled();
+        case "[":
+          this.adjustSubtitleSync(-0.1);
+          return handled();
+        case "]":
+          this.adjustSubtitleSync(0.1);
+          return handled();
         case "ArrowLeft":
           this.skip(-this.seekStep);
           return handled();

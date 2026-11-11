@@ -148,6 +148,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | `M` | Mute |
 | `A` | Cycle audio track, when the file has more than one |
 | `C` | Open / close the subtitle menu |
+| `[` / `]` | Subtitle sync -0.1s / +0.1s |
 | `S` | Turn position saving on / off |
 | `F` | Fullscreen |
 | `P` | Picture in picture |
