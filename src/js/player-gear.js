@@ -19,12 +19,14 @@
       const title = el("div", "vpe-gear-title", "Settings");
 
       // Speed control is moved here to declutter the main bar.
-      const speedLabel = el("div", "vpe-gear-label", "Speed");
+      const speedRow = el("div", "vpe-gear-row");
+      const speedLabel = el("span", "vpe-gear-label", "Speed");
       const speedBox = el("div", "vpe-gear-speed");
       if (ui.speedWrap && ui.speedWrap.parentNode) {
         ui.speedWrap.parentNode.removeChild(ui.speedWrap);
       }
       if (ui.speedWrap) speedBox.append(ui.speedWrap);
+      speedRow.append(speedLabel, speedBox);
 
       const saveBox = el("div", "vpe-gear-row");
       const saveLabel = el("span", "vpe-gear-label", "Save position");
@@ -42,7 +44,7 @@
       }
       pinBox.append(pinLabel, pinBtn);
 
-      panel.append(title, speedLabel, speedBox, saveBox, pinBox);
+      panel.append(title, speedRow, saveBox, pinBox);
       wrap.append(btn, panel);
 
       if (ui.btnFs && ui.btnFs.parentNode === ui.row) {
