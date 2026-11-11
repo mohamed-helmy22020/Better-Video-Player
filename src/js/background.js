@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS = {
   subtitleDelay: 0,
   seekStep: 5,
   skipStep: 10,
+  timeDisplay: 'elapsed-total',
   subtitleStyle: {
     fontSize: 20,
     fontFamily: 'system',

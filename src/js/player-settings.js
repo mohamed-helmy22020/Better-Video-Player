@@ -18,6 +18,14 @@
         Number.isFinite(rate) && rate >= 0.1 && rate <= 2 ? rate : 1;
     },
 
+    cycleTimeDisplay() {
+      const modes = ["elapsed-total", "remaining", "total"];
+      const i = modes.indexOf(this.timeDisplay);
+      this.timeDisplay = modes[(i + 1) % modes.length];
+      this.paintTime();
+      this.pushSettings();
+    },
+
     applySeekStepsFromSettings() {
       const s = this.settings || {};
       this.seekStep = Math.min(300, Math.max(1, Number(s.seekStep) || 5));

@@ -23,7 +23,15 @@
     paintTime() {
       const d = this.duration();
       const t = this.v.currentTime;
-      this.ui.time.textContent = fmt(t) + " / " + (d > 0 ? fmt(d) : "--:--");
+      let text;
+      if (this.timeDisplay === "remaining") {
+        text = "-" + fmt(Math.max(0, d - t));
+      } else if (this.timeDisplay === "total") {
+        text = fmt(d > 0 ? d : 0);
+      } else {
+        text = fmt(t) + " / " + (d > 0 ? fmt(d) : "--:--");
+      }
+      this.ui.time.textContent = text;
       this.ui.seek.setAttribute("aria-valuemin", "0");
       this.ui.seek.setAttribute("aria-valuemax", String(Math.round(d)));
       this.ui.seek.setAttribute("aria-valuenow", String(Math.round(t)));

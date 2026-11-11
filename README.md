@@ -121,6 +121,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Control | How |
 |---|---|
 | Progress bar | Click or drag to seek. Hover previews the time and a frame **without moving the bar**; it tracks your pointer only once you press and drag. Buffered ranges are painted behind the played range. |
+| Time display | Click the time to cycle elapsed/total, remaining and total |
 | Play / pause | Button, click the picture, or `Space` / `K` |
 | Back / forward | `10s` buttons, or `J` / `L` |
 | Volume | Slider plus mute, remembered between videos. Scroll up or down over the slider to change it, or `↑` / `↓` |

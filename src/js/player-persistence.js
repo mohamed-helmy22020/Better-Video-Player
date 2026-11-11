@@ -66,6 +66,7 @@
           s.subtitleDelay = this.subtitleDelay || 0;
           s.seekStep = this.seekStep || 5;
           s.skipStep = this.skipStep || 10;
+          s.timeDisplay = this.timeDisplay || "elapsed-total";
           this.settings = s;
           await store.set({ "vpe:settings": s });
         })

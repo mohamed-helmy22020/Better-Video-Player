@@ -61,6 +61,10 @@
           ) {
             this.applySeekStepsFromSettings();
           }
+          if (Object.prototype.hasOwnProperty.call(next, "timeDisplay")) {
+            this.timeDisplay = String(next.timeDisplay || "elapsed-total");
+            this.paintTime();
+          }
           this.applySubtitleStyle();
         });
       }

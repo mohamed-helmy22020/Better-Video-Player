@@ -24,6 +24,10 @@
         e.stopPropagation();
         this.skip(this.skipStep);
       });
+      ui.time.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.cycleTimeDisplay();
+      });
 
       // NB: deliberately no click handler on the <video> itself. Clicks on the
       // picture are handled once, on the stage, otherwise every click toggles
