@@ -194,6 +194,59 @@ document.addEventListener('DOMContentLoaded', async () => {
     flash(`Cleared ${keys.length} saved position${keys.length === 1 ? '' : 's'}`);
   });
 
+  $('export').addEventListener('click', async () => {
+    try {
+      const all = await chrome.storage.local.get(null);
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: all || {},
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vpe-backup.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      flash('Backup exported');
+    } catch {
+      flash('Could not export backup');
+    }
+  });
+
+  $('import').addEventListener('click', () => {
+    $('importFile').click();
+  });
+
+  $('importFile').addEventListener('change', async () => {
+    const file = $('importFile').files && $('importFile').files[0];
+    $('importFile').value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const data =
+        parsed && typeof parsed === 'object' && parsed.data && typeof parsed.data === 'object'
+          ? parsed.data
+          : parsed;
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new Error('invalid');
+      }
+      await chrome.storage.local.set(data);
+      await loadSettings();
+      render();
+      await renderCount();
+      flash('Backup imported');
+    } catch {
+      flash('Could not import backup');
+    }
+  });
+
   // Keep the count fresh while the popup is open.
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
