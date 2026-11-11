@@ -146,6 +146,19 @@ html.vpe-page .vpe-sub-add:hover {
   background: rgba(255, 255, 255, 0.1);
 }
 
+html.vpe-page .vpe-sub-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+}
+
 /* Subtitle sync (delay) controls, kept in the subtitle panel. */
 html.vpe-page .vpe-sub-sync {
   display: flex;

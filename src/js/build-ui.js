@@ -189,7 +189,7 @@
     const subFile = el("input", "vpe-sub-file");
     subFile.type = "file";
     subFile.accept = ".vtt,.srt,.sub,.ass,.ssa,text/vtt,application/x-subrip";
-    subFile.hidden = true;
+    subFile.tabIndex = -1;
 
     const subAdd = el(
       "button",
