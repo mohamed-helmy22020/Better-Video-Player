@@ -112,3 +112,30 @@ html.vpe-page .vpe-context-sep {
   background: rgba(255, 255, 255, 0.12);
 }
 
+html.vpe-page .vpe-context-subrow {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+
+html.vpe-page .vpe-context-subrow .vpe-context-item {
+  flex: 1 1 auto;
+}
+
+html.vpe-page .vpe-context-remove {
+  flex: 0 0 28px;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+  font: 600 18px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html.vpe-page .vpe-context-remove:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
