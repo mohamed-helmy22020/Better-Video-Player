@@ -1,7 +1,7 @@
 (() => {
   const VPE = globalThis.__VPE__;
   const Player = VPE.Player;
-  const { el, svg, ICON } = VPE;
+  const { el, svg, ICON, ask } = VPE;
 
   Object.assign(Player.prototype, {
     bindScreenshot() {
@@ -25,7 +25,7 @@
       ui.btnShot = btn;
     },
 
-    takeScreenshot() {
+    async takeScreenshot() {
       const v = this.v;
       if (!v || v.readyState < 2) {
         this.showNote("No frame to capture");
@@ -38,25 +38,66 @@
         return;
       }
 
-      const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d");
+      // Fast path: same-origin media can be drawn and exported directly.
+      const directCanvas = document.createElement("canvas");
+      directCanvas.width = w;
+      directCanvas.height = h;
+      const directCtx = directCanvas.getContext("2d");
       try {
-        ctx.drawImage(v, 0, 0, w, h);
-      } catch (e) {
-        this.showNote("Could not capture frame");
+        directCtx.drawImage(v, 0, 0, w, h);
+        const url = directCanvas.toDataURL("image/png");
+        this.downloadScreenshot(url, v);
+        this.showNote("Screenshot saved");
         return;
+      } catch (e) {
+        // Cross-origin or otherwise tainted: fall back to capturing the
+        // rendered tab, which is always origin-clean.
       }
 
-      let url;
-      try {
-        url = canvas.toDataURL("image/png");
-      } catch (e) {
+      const rect = v.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const resp = await ask("vpe:captureVisibleTab", {});
+      if (!resp || !resp.ok || !resp.dataUrl) {
         this.showNote("Screenshot not available for this video");
         return;
       }
+      const img = new Image();
+      img.src = resp.dataUrl;
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+      }).catch(() => null);
+      if (!img.naturalWidth) {
+        this.showNote("Screenshot not available for this video");
+        return;
+      }
+      const cropCanvas = document.createElement("canvas");
+      const cw = Math.max(1, Math.round(rect.width * dpr));
+      const ch = Math.max(1, Math.round(rect.height * dpr));
+      cropCanvas.width = cw;
+      cropCanvas.height = ch;
+      const cropCtx = cropCanvas.getContext("2d");
+      try {
+        cropCtx.drawImage(
+          img,
+          Math.round(rect.left * dpr),
+          Math.round(rect.top * dpr),
+          cw,
+          ch,
+          0,
+          0,
+          cw,
+          ch,
+        );
+        const url = cropCanvas.toDataURL("image/png");
+        this.downloadScreenshot(url, v);
+        this.showNote("Screenshot saved");
+      } catch (e) {
+        this.showNote("Screenshot not available for this video");
+      }
+    },
 
+    downloadScreenshot(url, v) {
       const base = String(this.fileName || "frame").replace(/\.[^.]+$/, "");
       const stamp = (Math.round((v.currentTime || 0) * 10) / 10)
         .toFixed(1)
@@ -67,7 +108,6 @@
       document.body.appendChild(a);
       a.click();
       a.remove();
-      this.showNote("Screenshot saved");
     },
   });
 })();

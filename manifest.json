@@ -5,7 +5,8 @@
   "description": "Replaces the browser's bare video page with a proper player: 0.1x-2.0x speed control, buffered progress bar, keyboard shortcuts and resume-where-you-stopped.",
   "minimum_chrome_version": "104",
   "permissions": [
-    "storage"
+    "storage",
+    "activeTab"
   ],
   "host_permissions": [
     "http://*/*",

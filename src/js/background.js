@@ -152,6 +152,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     case 'vpe:getSettings':
       reply(sendResponse, async () => ({ ok: true, settings: await readSettings() }));
       return true;
+    case 'vpe:captureVisibleTab':
+      reply(sendResponse, captureVisibleTab);
+      return true;
     case 'vpe:clearPositions':
       reply(sendResponse, clearPositions);
       return true;
@@ -181,4 +184,29 @@ async function clearPositions() {
   const keys = Object.keys(all).filter((k) => k.startsWith(POS_PREFIX));
   if (keys.length) await chrome.storage.local.remove(keys);
   return { ok: true, cleared: keys.length };
+}
+
+async function captureVisibleTab() {
+  return new Promise((resolve) => {
+    try {
+      chrome.tabs.captureVisibleTab(
+        null,
+        { format: "png" },
+        (dataUrl) => {
+          if (chrome.runtime.lastError || !dataUrl) {
+            resolve({
+              ok: false,
+              error: chrome.runtime.lastError
+                ? chrome.runtime.lastError.message
+                : "capture failed",
+            });
+          } else {
+            resolve({ ok: true, dataUrl });
+          }
+        },
+      );
+    } catch (e) {
+      resolve({ ok: false, error: String(e) });
+    }
+  });
 }
