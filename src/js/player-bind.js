@@ -228,12 +228,18 @@
         e.stopPropagation();
         ui.subFile.click();
       });
-      ui.subFile.addEventListener("change", () => {
+      ui.subFile.addEventListener("change", async () => {
         const file = ui.subFile.files && ui.subFile.files[0];
         // Clearing the value lets the same file be chosen twice in a row;
         // without it the second change event never fires.
         ui.subFile.value = "";
-        if (file) this.addSubtitleFile(file);
+        if (file) {
+          await this.addSubtitleFile(file);
+          if (this.ui.contextSubPanel && !this.ui.contextSubPanel.hidden) {
+            this.renderContextSubtitlePanel(this.ui.contextSubList);
+          }
+          if (this.ui.context && !this.ui.context.hidden) this.paintContextMenu();
+        }
       });
 
       /* --- right-click menu --- */

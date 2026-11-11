@@ -371,8 +371,6 @@
         ui.contextSubList = list;
         add.addEventListener("click", (e) => {
           e.stopPropagation();
-          this.closeContextSubtitlePanel();
-          this.closeContextMenu();
           if (ui.subFile) ui.subFile.click();
         });
       }
@@ -420,8 +418,8 @@
       target.append(
         this.subtitleRow("Off", "", !this.activeSubtitle, () => {
           this.selectSubtitle(null);
-          this.closeContextSubtitlePanel();
-          this.closeContextMenu();
+          if (this.ui.context && !this.ui.context.hidden) this.paintContextMenu();
+          if (this.ui.contextSubList) this.renderContextSubtitlePanel(this.ui.contextSubList);
         }, null),
       );
       this.subtitleTracks().forEach((track, i) => {
@@ -434,8 +432,8 @@
             track === this.activeSubtitle,
             () => {
               this.selectSubtitle(track);
-              this.closeContextSubtitlePanel();
-              this.closeContextMenu();
+              if (this.ui.context && !this.ui.context.hidden) this.paintContextMenu();
+              if (this.ui.contextSubList) this.renderContextSubtitlePanel(this.ui.contextSubList);
             },
             removable,
             (t) => {
