@@ -229,8 +229,8 @@
     speedWrap.append(speedDec, speedBtn, speedInc, speedPanel);
 
     row.append(
-      btnPlay,
       btnBack,
+      btnPlay,
       btnFwd,
       time,
       el("div", "vpe-spacer"),

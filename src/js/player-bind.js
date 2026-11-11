@@ -244,7 +244,7 @@
         if (
           t &&
           t.closest(
-            ".vpe-context, .vpe-speed-panel, .vpe-audio-panel, .vpe-sub-panel, .vpe-ab-panel",
+            ".vpe-context, .vpe-speed-panel, .vpe-audio-panel, .vpe-sub-panel, .vpe-ab-panel, .vpe-gear-panel",
           )
         )
           return;
@@ -439,6 +439,15 @@
         ) {
           this.ui.abPanel.hidden = true;
           if (this.ui.btnAB) this.ui.btnAB.classList.remove("vpe-on");
+          this.paintChrome();
+        }
+        if (
+          this.ui.gearPanel &&
+          this.ui.gearPanel.hidden === false &&
+          !(t && t.closest(".vpe-gear-wrap"))
+        ) {
+          this.ui.gearPanel.hidden = true;
+          if (this.ui.btnGear) this.ui.btnGear.classList.remove("vpe-on");
           this.paintChrome();
         }
         if (

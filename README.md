@@ -133,6 +133,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Fullscreen | Button, `F`, or double-click the picture |
 | Right-click menu | Right-click the picture for the same controls in a vertical menu. `↑` / `↓`, `Home` / `End` move between rows; `Escape` closes |
 | Speed | `-` / `1.0x` / `+` group. Click the middle button for a horizontal slider from `0.1x` to `2.0x` and drag it; the `-` and `+` buttons move it by `0.1` each. Scroll over the whole group — the buttons and the open slider — to change it, or `<` / `>` |
+| Settings (gear) | Gear button opens a panel with speed, save toggle and pin toggle, to declutter the bar |
 | Save position | Button, or `S`. Dims when off; switching it off stops new positions being written without deleting the ones already saved |
 | Shortcut list | `?` button, or `?` |
 | Reveal the bar | Move the mouse down towards the bottom of the screen. The bar appears a little before the pointer is on top of it, and goes away again as soon as you move back up into the picture |

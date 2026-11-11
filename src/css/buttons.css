@@ -81,6 +81,10 @@ html.vpe-page .vpe-btn-pin.vpe-on {
   background: var(--vpe-accent);
 }
 
+html.vpe-page .vpe-btn-gear.vpe-on {
+  background: var(--vpe-accent);
+}
+
 html.vpe-page .vpe-time {
   margin: 0 4px 0 8px;
   font:

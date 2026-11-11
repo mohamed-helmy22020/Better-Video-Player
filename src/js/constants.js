@@ -49,6 +49,7 @@
     screenshot:
       '<path d="M9 3.5 7.5 6H4.5A1.5 1.5 0 0 0 3 7.5v9A1.5 1.5 0 0 0 4.5 18h15a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 19.5 6h-3L15 3.5H9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/>',
     pin: '<path d="M12 2 9.5 8H6l4 3-1.5 7L12 15.5 15.5 18 14 11l4-3h-3.5L12 2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    gear: '<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm0-6 1.2 2.6 2.8-.4.4 2.8 2.6 1.2-1.2 2.6.4 2.8-2.8.4-1.2 2.6-2.6-1.2-2.8.4-.4-2.8-2.6-1.2 1.2-2.6-.4-2.8 2.8-.4 1.2-2.6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
   };
 
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
