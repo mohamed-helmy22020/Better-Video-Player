@@ -110,6 +110,8 @@
       const next = Math.round((this.subtitleDelay + (delta || 0)) * 10) / 10;
       this.subtitleDelay = Math.min(10, Math.max(-10, next));
       this.paintSubtitleSync();
+      const ctxSync = this.ui && this.ui.contextSubSync;
+      if (ctxSync && ctxSync.val) ctxSync.val.value = this.subtitleDelay.toFixed(1);
       this.pushSettings();
       this.savePosition();
       this.subCueKey = null;
@@ -124,8 +126,13 @@
 
     paintSubtitleSync() {
       const sync = this.ui && this.ui.subSync;
-      if (!sync) return;
-      sync.val.value = (Math.round(this.subtitleDelay * 10) / 10).toFixed(1);
+      if (sync && sync.val) {
+        sync.val.value = (Math.round(this.subtitleDelay * 10) / 10).toFixed(1);
+      }
+      const ctxSync = this.ui && this.ui.contextSubSync;
+      if (ctxSync && ctxSync.val) {
+        ctxSync.val.value = (Math.round(this.subtitleDelay * 10) / 10).toFixed(1);
+      }
     },
   });
 })();

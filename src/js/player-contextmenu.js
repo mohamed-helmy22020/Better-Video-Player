@@ -311,8 +311,62 @@
         const list = el("div", "vpe-ctx-sub-list");
         const add = el("button", "vpe-sub-add", "&#43;&nbsp;Add subtitle file&hellip;");
         add.type = "button";
-        panel.append(list, add);
+
+        // Sync controls mirror the bar's subtitle panel.
+        const syncWrap = el("div", "vpe-sub-sync");
+        const syncLabel = el("span", "vpe-sub-sync-label", "Sync");
+        const syncDec = el("button", "vpe-sub-sync-step", "&minus;");
+        syncDec.type = "button";
+        const syncVal = el("input", "vpe-sub-sync-val");
+        syncVal.type = "number";
+        syncVal.step = "0.1";
+        syncVal.min = "-10";
+        syncVal.max = "10";
+        const syncInc = el("button", "vpe-sub-sync-step", "+");
+        syncInc.type = "button";
+        const syncReset = el("button", "vpe-sub-sync-reset", "Reset");
+        syncReset.type = "button";
+        syncWrap.append(syncLabel, syncDec, syncVal, syncInc, syncReset);
+
+        panel.append(list, add, syncWrap);
         ui.ui.append(panel);
+        ui.contextSubSync = { val: syncVal };
+
+        const applySync = () => {
+          const n = Number(syncVal.value);
+          if (Number.isFinite(n)) this.adjustSubtitleSync(n - this.subtitleDelay);
+        };
+        syncDec.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.adjustSubtitleSync(-0.1);
+        });
+        syncInc.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.adjustSubtitleSync(0.1);
+        });
+        syncReset.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.subtitleDelay = 0;
+          this.paintSubtitleSync();
+          this.pushSettings();
+          this.savePosition();
+          this.subCueKey = null;
+          this.updateSubtitleText();
+          syncVal.value = "0.0";
+          this.showNote("Subtitle sync reset");
+        });
+        syncVal.addEventListener("change", (e) => {
+          e.stopPropagation();
+          applySync();
+        });
+        syncVal.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          this.adjustSubtitleSync(e.deltaY < 0 ? 0.1 : -0.1);
+        }, { passive: false });
+        for (const evt of ["pointerdown", "pointerup", "click"]) {
+          syncWrap.addEventListener(evt, (e) => e.stopPropagation());
+        }
         ui.contextSubPanel = panel;
         ui.contextSubList = list;
         add.addEventListener("click", (e) => {
@@ -327,6 +381,9 @@
       this.renderContextSubtitlePanel(list);
 
       panel.hidden = false;
+      if (ui.contextSubSync && ui.contextSubSync.val) {
+        ui.contextSubSync.val.value = this.subtitleDelay.toFixed(1);
+      }
       this.paintContextSubtitlePanel();
 
       const menu = ui.context;
