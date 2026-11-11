@@ -56,7 +56,22 @@
 
       const rect = v.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
-      const resp = await ask("vpe:captureVisibleTab", {});
+
+      // Hide the player chrome so the captured tab does not include the
+      // control bar, centre play button or subtitle overlay.
+      const uiEl = this.ui && this.ui.ui ? this.ui.ui : null;
+      const prevDisplay = uiEl ? uiEl.style.display : "";
+      if (uiEl) uiEl.style.display = "none";
+      // Let the browser repaint without the chrome before capturing.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+      let resp;
+      try {
+        resp = await ask("vpe:captureVisibleTab", {});
+      } finally {
+        if (uiEl) uiEl.style.display = prevDisplay;
+      }
+
       if (!resp || !resp.ok || !resp.dataUrl) {
         this.showNote(
           "Screenshot not available: " + (resp && resp.error ? resp.error : "no response"),
@@ -73,17 +88,34 @@
         this.showNote("Screenshot not available: image failed to load");
         return;
       }
+
+      // The <video> uses object-fit: contain, so the displayed frame is
+      // centred with letterbox bars. Crop to the frame, not the element.
+      const vw = v.videoWidth || rect.width;
+      const vh = v.videoHeight || rect.height;
+      const elAspect = rect.width / rect.height;
+      const vidAspect = vw / vh;
+      let dispW = rect.width;
+      let dispH = rect.height;
+      if (vidAspect > elAspect) {
+        dispH = rect.width / vidAspect;
+      } else {
+        dispW = rect.height * vidAspect;
+      }
+      const offX = (rect.width - dispW) / 2;
+      const offY = (rect.height - dispH) / 2;
+
       const cropCanvas = document.createElement("canvas");
-      const cw = Math.max(1, Math.round(rect.width * dpr));
-      const ch = Math.max(1, Math.round(rect.height * dpr));
+      const cw = Math.max(1, Math.round(dispW * dpr));
+      const ch = Math.max(1, Math.round(dispH * dpr));
       cropCanvas.width = cw;
       cropCanvas.height = ch;
       const cropCtx = cropCanvas.getContext("2d");
       try {
         cropCtx.drawImage(
           img,
-          Math.round(rect.left * dpr),
-          Math.round(rect.top * dpr),
+          Math.round((rect.left + offX) * dpr),
+          Math.round((rect.top + offY) * dpr),
           cw,
           ch,
           0,
