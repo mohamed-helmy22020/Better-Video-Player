@@ -27,6 +27,7 @@
       this.bindDragDrop();
       this.bindSubtitleSync();
       this.bindSubtitleQuick();
+      this.bindCueList();
       this.bindScreenshot();
       this.bindABLoop();
       this.bindPinned();

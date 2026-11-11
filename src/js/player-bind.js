@@ -106,6 +106,7 @@
       v.addEventListener("timeupdate", () => {
         this.paintTime();
         this.updateSubtitleText();
+        this.syncCueListScroll();
       });
       v.addEventListener("progress", () => this.paintBuffered());
       v.addEventListener("durationchange", () => this.paintAll());
@@ -250,7 +251,7 @@
         if (
           t &&
           t.closest(
-            ".vpe-context, .vpe-speed-panel, .vpe-audio-panel, .vpe-sub-panel, .vpe-ab-panel, .vpe-gear-panel, .vpe-ctx-sub-panel, .vpe-subquick-panel",
+            ".vpe-context, .vpe-speed-panel, .vpe-audio-panel, .vpe-sub-panel, .vpe-ab-panel, .vpe-gear-panel, .vpe-ctx-sub-panel, .vpe-subquick-panel, .vpe-cuelist-panel",
           )
         )
           return;
@@ -440,6 +441,14 @@
           !(t && t.closest(".vpe-sub-wrap"))
         ) {
           this.closeSubtitlePanel();
+        }
+        if (
+          this.ui.cueListPanel &&
+          !this.ui.cueListPanel.hidden &&
+          !(t && t.closest(".vpe-cuelist-panel"))
+        ) {
+          this.closeCueList();
+          this.paintChrome();
         }
         if (
           this.ui.subQuickPanel &&

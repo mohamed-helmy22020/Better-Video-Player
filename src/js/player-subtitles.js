@@ -105,6 +105,9 @@
       this.subCueKey = null;
       this.paintSubtitles(tracks);
       this.updateSubtitleText();
+      if (this.ui.cueListPanel && !this.ui.cueListPanel.hidden && typeof this.renderCueList === "function") {
+        this.renderCueList();
+      }
     },
 
     deactivateSubtitles() {
@@ -126,6 +129,9 @@
       this.subCueKey = null;
       this.updateSubtitleText();
       this.paintSubtitles(tracks);
+      if (this.ui.cueListPanel && !this.ui.cueListPanel.hidden && typeof this.renderCueList === "function") {
+        this.renderCueList();
+      }
     },
 
     /** Human name and optional secondary label for one subtitle track. */

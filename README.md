@@ -126,7 +126,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Back / forward | `10s` buttons, or `J` / `L` |
 | Volume | Slider plus mute, remembered between videos. Scroll up or down over the slider to change it, or `↑` / `↓` |
 | Audio track | Music-note button, shown when the file has more than one track. Pick a language from the list, or press `A` to cycle. The choice is remembered by language tag |
-| Subtitles | CC button, or `C`. Pick a track, **Off**, or **Add subtitle file…**; an added file has a **×** to remove it. A subtitle file can also be dragged and dropped onto the player. The subtitle panel also has **Sync** controls to delay/advance cues by 0.1s. The **Aa** button gives live size/position tweaks for the current video only |
+| Subtitles | CC button, or `C`. Pick a track, **Off**, or **Add subtitle file…**; an added file has a **×** to remove it. A subtitle file can also be dragged and dropped onto the player. The subtitle panel also has **Sync** controls to delay/advance cues by 0.1s. The **Aa** button gives live size/position tweaks for the current video only. The **List** button opens a scrollable cue list with search; clicking a cue seeks there |
 | A-B loop | `A-B` button in the bar. Set A (`I`) and B (`O`) points, toggle loop (`R`), clear (`X`). Seeking outside the range jumps to A |
 | Picture in picture | Button, or `P` |
 | Screenshot | Camera button, or right-click menu. Saves the current frame as a PNG |
