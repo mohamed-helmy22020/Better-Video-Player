@@ -62,17 +62,17 @@
           return handled();
         case "j":
         case "J":
-          this.skip(-SKIP_STEP);
+          this.skip(-this.skipStep);
           return handled();
         case "l":
         case "L":
-          this.skip(SKIP_STEP);
+          this.skip(this.skipStep);
           return handled();
         case "ArrowLeft":
-          this.skip(-SEEK_STEP);
+          this.skip(-this.seekStep);
           return handled();
         case "ArrowRight":
-          this.skip(SEEK_STEP);
+          this.skip(this.seekStep);
           return handled();
         case "ArrowUp": {
           v.muted = false;

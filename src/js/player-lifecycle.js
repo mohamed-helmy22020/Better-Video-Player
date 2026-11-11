@@ -12,6 +12,7 @@
 
       this.applyVolumeFromSettings();
       this.applySpeedFromSettings();
+      this.applySeekStepsFromSettings();
       if (Number.isFinite(this.savedSpeed)) {
         try {
           this.v.playbackRate = clamp(this.savedSpeed, 0.1, 2);
@@ -54,6 +55,12 @@
             this.updateSubtitleText();
           }
           this.settings = Object.assign({}, this.settings || {}, next);
+          if (
+            Object.prototype.hasOwnProperty.call(next, "seekStep") ||
+            Object.prototype.hasOwnProperty.call(next, "skipStep")
+          ) {
+            this.applySeekStepsFromSettings();
+          }
           this.applySubtitleStyle();
         });
       }

@@ -17,5 +17,18 @@
       this.v.playbackRate =
         Number.isFinite(rate) && rate >= 0.1 && rate <= 2 ? rate : 1;
     },
+
+    applySeekStepsFromSettings() {
+      const s = this.settings || {};
+      this.seekStep = Math.min(300, Math.max(1, Number(s.seekStep) || 5));
+      this.skipStep = Math.min(300, Math.max(1, Number(s.skipStep) || 10));
+      const ui = this.ui;
+      if (!ui || !ui.btnBack || !ui.btnFwd) return;
+      ui.btnBack.innerHTML = "&#8630;&nbsp;" + this.skipStep;
+      ui.btnFwd.innerHTML = this.skipStep + "&nbsp;&#8631;";
+      ui.btnBack.title = "Back " + this.skipStep + " seconds  (J)";
+      ui.btnFwd.title = "Forward " + this.skipStep + " seconds  (L)";
+      this.paintContextMenu();
+    },
   });
 })();

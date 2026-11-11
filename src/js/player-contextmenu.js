@@ -116,16 +116,16 @@
         onSelect: () => this.togglePlay(),
       });
       add({
-        text: "\u221210",
-        label: "Back 10 seconds",
+        text: "\u2212" + this.skipStep,
+        label: "Back " + this.skipStep + " seconds",
         hint: "J",
-        onSelect: () => this.skip(-SKIP_STEP),
+        onSelect: () => this.skip(-this.skipStep),
       });
       add({
-        text: "+10",
-        label: "Forward 10 seconds",
+        text: "+" + this.skipStep,
+        label: "Forward " + this.skipStep + " seconds",
         hint: "L",
-        onSelect: () => this.skip(SKIP_STEP),
+        onSelect: () => this.skip(this.skipStep),
       });
       separator();
       add({

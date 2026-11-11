@@ -63,6 +63,8 @@
           s.audioLanguage = this.audioLanguage || "";
           s.subtitleLanguage = this.subtitleLanguage || "";
           s.subtitleDelay = this.subtitleDelay || 0;
+          s.seekStep = this.seekStep || 5;
+          s.skipStep = this.skipStep || 10;
           this.settings = s;
           await store.set({ "vpe:settings": s });
         })

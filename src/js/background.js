@@ -20,6 +20,8 @@ const DEFAULT_SETTINGS = {
   subtitleLanguage: '',
   wordLookupUrl: '',
   subtitleDelay: 0,
+  seekStep: 5,
+  skipStep: 10,
   subtitleStyle: {
     fontSize: 20,
     fontFamily: 'system',

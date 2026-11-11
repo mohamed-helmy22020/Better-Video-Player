@@ -38,6 +38,8 @@
     this.wordLookupUrl = String(this.settings.wordLookupUrl || "");
     this.subtitleDelay = Number(this.settings.subtitleDelay || 0);
     if (!Number.isFinite(this.subtitleDelay)) this.subtitleDelay = 0;
+    this.seekStep = Math.min(300, Math.max(1, Number(this.settings.seekStep) || 5));
+    this.skipStep = Math.min(300, Math.max(1, Number(this.settings.skipStep) || 10));
     this.activeSubtitle = null;
     this.subtitlesBound = false;
     this.subtitleTouched = false;

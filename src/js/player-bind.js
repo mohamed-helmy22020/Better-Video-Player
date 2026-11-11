@@ -18,11 +18,11 @@
       });
       ui.btnBack.addEventListener("click", (e) => {
         e.stopPropagation();
-        this.skip(-SKIP_STEP);
+        this.skip(-this.skipStep);
       });
       ui.btnFwd.addEventListener("click", (e) => {
         e.stopPropagation();
-        this.skip(SKIP_STEP);
+        this.skip(this.skipStep);
       });
 
       // NB: deliberately no click handler on the <video> itself. Clicks on the
@@ -87,10 +87,10 @@
       ui.seek.addEventListener("pointerenter", () => this.wake());
       ui.seek.addEventListener("keydown", (e) => {
         if (e.key === "ArrowLeft") {
-          this.skip(-SEEK_STEP);
+          this.skip(-this.seekStep);
           e.preventDefault();
         } else if (e.key === "ArrowRight") {
-          this.skip(SEEK_STEP);
+          this.skip(this.seekStep);
           e.preventDefault();
         }
       });
