@@ -429,6 +429,15 @@
           this.closeSubtitlePanel();
         }
         if (
+          this.ui.abPanel &&
+          this.ui.abPanel.hidden === false &&
+          !(t && t.closest(".vpe-ab-wrap"))
+        ) {
+          this.ui.abPanel.hidden = true;
+          if (this.ui.btnAB) this.ui.btnAB.classList.remove("vpe-on");
+          this.paintChrome();
+        }
+        if (
           this.ui.context.hidden === false &&
           !(t && t.closest(".vpe-context"))
         ) {
