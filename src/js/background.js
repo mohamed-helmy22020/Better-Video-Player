@@ -19,6 +19,7 @@ const DEFAULT_SETTINGS = {
   audioLanguage: '',
   subtitleLanguage: '',
   wordLookupUrl: '',
+  subtitleDelay: 0,
   subtitleStyle: {
     fontSize: 20,
     fontFamily: 'system',

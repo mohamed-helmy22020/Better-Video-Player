@@ -109,6 +109,7 @@
         "src/js/player-subtitles-ext.js",
         "src/js/player-dragdrop.js",
         "src/js/player-subtitle-style.js",
+        "src/js/player-subtitle-sync.js",
         "src/js/player-position.js",
         "src/js/player-contextmenu.js",
         "src/js/player-thumb.js",

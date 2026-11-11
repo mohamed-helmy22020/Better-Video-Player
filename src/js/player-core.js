@@ -22,6 +22,8 @@
       this.settings.subtitleLanguage || "",
     ).toLowerCase();
     this.wordLookupUrl = String(this.settings.wordLookupUrl || "");
+    this.subtitleDelay = Number(this.settings.subtitleDelay || 0);
+    if (!Number.isFinite(this.subtitleDelay)) this.subtitleDelay = 0;
     this.activeSubtitle = null;
     this.subtitlesBound = false;
     this.subtitleTouched = false;

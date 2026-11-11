@@ -60,6 +60,7 @@
           // the control bar, so carry the in-memory value over the stale read.
           s.audioLanguage = this.audioLanguage || "";
           s.subtitleLanguage = this.subtitleLanguage || "";
+          s.subtitleDelay = this.subtitleDelay || 0;
           this.settings = s;
           await store.set({ "vpe:settings": s });
         })

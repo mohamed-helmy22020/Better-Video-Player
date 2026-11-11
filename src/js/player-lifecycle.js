@@ -17,6 +17,7 @@
       this.paintAll();
       this.bind();
       this.bindDragDrop();
+      this.bindSubtitleSync();
       this.startSaveTimer();
 
       // The popup can change the word-lookup template while this tab is open;
@@ -34,6 +35,12 @@
           const nextTemplate = String(next.wordLookupUrl || "");
           if (nextTemplate !== this.wordLookupUrl) {
             this.wordLookupUrl = nextTemplate;
+            this.subCueKey = null;
+            this.updateSubtitleText();
+          }
+          if (Object.prototype.hasOwnProperty.call(next, "subtitleDelay")) {
+            this.subtitleDelay = Number(next.subtitleDelay) || 0;
+            this.paintSubtitleSync();
             this.subCueKey = null;
             this.updateSubtitleText();
           }

@@ -125,7 +125,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Back / forward | `10s` buttons, or `J` / `L` |
 | Volume | Slider plus mute, remembered between videos. Scroll up or down over the slider to change it, or `↑` / `↓` |
 | Audio track | Music-note button, shown when the file has more than one track. Pick a language from the list, or press `A` to cycle. The choice is remembered by language tag |
-| Subtitles | CC button, or `C`. Pick a track, **Off**, or **Add subtitle file…**; an added file has a **×** to remove it. A subtitle file can also be dragged and dropped onto the player |
+| Subtitles | CC button, or `C`. Pick a track, **Off**, or **Add subtitle file…**; an added file has a **×** to remove it. A subtitle file can also be dragged and dropped onto the player. The subtitle panel also has **Sync** controls to delay/advance cues by 0.5s |
 | Picture in picture | Button, or `P` |
 | Fullscreen | Button, `F`, or double-click the picture |
 | Right-click menu | Right-click the picture for the same controls in a vertical menu. `↑` / `↓`, `Home` / `End` move between rows; `Escape` closes |

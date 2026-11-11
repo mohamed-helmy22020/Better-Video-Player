@@ -33,16 +33,38 @@
      * `timeupdate` calls this several times a second while the cue set barely
      * ever changes, so the rendered cue key is compared first; only a genuine
      * change rebuilds the nodes.
+     *
+     * The user's subtitle sync offset is applied by selecting cues from the
+     * whole track using shifted timings, instead of trusting the browser's
+     * unshifted activeCues list.
      */
     updateSubtitleText() {
       const box = this.ui.subs;
-      const cues =
-        this.activeSubtitle && this.activeSubtitle.activeCues
-          ? Array.from(this.activeSubtitle.activeCues)
-          : [];
-      const key = cues
-        .map((c) => [c.id, c.startTime, c.endTime, c.text].join("\u0001"))
-        .join("\u0002");
+      const delay = Number(this.subtitleDelay) || 0;
+      const t = this.v ? this.v.currentTime : 0;
+      let cues = [];
+      if (this.activeSubtitle) {
+        const all =
+          this.activeSubtitle.cues &&
+          typeof this.activeSubtitle.cues.length === "number"
+            ? Array.from(this.activeSubtitle.cues)
+            : this.activeSubtitle.activeCues
+              ? Array.from(this.activeSubtitle.activeCues)
+              : [];
+        if (all.length) {
+          cues = all.filter((c) => {
+            const start = Number(c.startTime) + delay;
+            const end = Number(c.endTime) + delay;
+            return t >= start && t <= end;
+          });
+        }
+      }
+      const key =
+        cues
+          .map((c) => [c.id, c.startTime, c.endTime, c.text].join("\u0001"))
+          .join("\u0002") +
+        "|" +
+        delay;
       if (key === this.subCueKey) return;
       this.subCueKey = key;
       box.textContent = "";
