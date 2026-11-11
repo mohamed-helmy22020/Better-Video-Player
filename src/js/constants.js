@@ -48,6 +48,7 @@
       '<rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10.2 9.8a2.3 2.3 0 1 0 0 4.4M17 9.8a2.3 2.3 0 1 0 0 4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
     screenshot:
       '<path d="M9 3.5 7.5 6H4.5A1.5 1.5 0 0 0 3 7.5v9A1.5 1.5 0 0 0 4.5 18h15a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 19.5 6h-3L15 3.5H9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+    pin: '<path d="M12 2 9.5 8H6l4 3-1.5 7L12 15.5 15.5 18 14 11l4-3h-3.5L12 2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
   };
 
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);

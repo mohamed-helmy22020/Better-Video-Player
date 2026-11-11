@@ -67,6 +67,7 @@
           s.seekStep = this.seekStep || 5;
           s.skipStep = this.skipStep || 10;
           s.timeDisplay = this.timeDisplay || "elapsed-total";
+          s.pinned = !!this.pinned;
           this.settings = s;
           await store.set({ "vpe:settings": s });
         })

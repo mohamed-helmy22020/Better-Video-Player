@@ -23,6 +23,7 @@ const DEFAULT_SETTINGS = {
   seekStep: 5,
   skipStep: 10,
   timeDisplay: 'elapsed-total',
+  pinned: false,
   subtitleStyle: {
     fontSize: 20,
     fontFamily: 'system',

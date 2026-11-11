@@ -53,7 +53,9 @@
      * put regardless of where the pointer has wandered to.
      */
     paintChrome() {
+      if (this.pinned) this.ui.stage.classList.remove("vpe-idle");
       const show =
+        this.pinned ||
         this.pointerNear ||
         this.dragging ||
         this.ui.speedPanel.hidden === false ||
@@ -72,6 +74,7 @@
 
     scheduleIdleHide() {
       clearTimeout(this.idleTimer);
+      if (this.pinned) return;
       this.idleTimer = setTimeout(() => {
         if (this.v.paused || this.v.ended) return; // always show while paused
         if (this.ui.speedPanel.hidden === false) return;

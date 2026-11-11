@@ -181,6 +181,12 @@
         onSelect: () => this.toggleFullscreen(),
       });
       add({
+        icon: ICON.pin,
+        label: this.pinned ? "Unpin controls" : "Pin controls",
+        hint: "",
+        onSelect: () => this.togglePinned(),
+      });
+      add({
         icon: ICON.screenshot,
         label: "Screenshot",
         hint: "",

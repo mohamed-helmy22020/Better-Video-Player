@@ -28,6 +28,7 @@
       this.bindSubtitleSync();
       this.bindScreenshot();
       this.bindABLoop();
+      this.bindPinned();
       this.startSaveTimer();
 
       // The popup can change the word-lookup template while this tab is open;
@@ -64,6 +65,12 @@
           if (Object.prototype.hasOwnProperty.call(next, "timeDisplay")) {
             this.timeDisplay = String(next.timeDisplay || "elapsed-total");
             this.paintTime();
+          }
+          if (Object.prototype.hasOwnProperty.call(next, "pinned")) {
+            this.pinned = !!next.pinned;
+            this.paintPinned();
+            this.paintChrome();
+            this.scheduleIdleHide();
           }
           this.applySubtitleStyle();
         });

@@ -136,7 +136,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Save position | Button, or `S`. Dims when off; switching it off stops new positions being written without deleting the ones already saved |
 | Shortcut list | `?` button, or `?` |
 | Reveal the bar | Move the mouse down towards the bottom of the screen. The bar appears a little before the pointer is on top of it, and goes away again as soon as you move back up into the picture |
-| Auto-hide | The bar and the mouse cursor fade out 5 seconds after the pointer stops moving, in fullscreen too. Any mouse move, key press or click brings them back |
+| Auto-hide | The bar and the mouse cursor fade out 5 seconds after the pointer stops moving, in fullscreen too. Any mouse move, key press or click brings them back. The **Pin** button (or right-click menu) keeps the bar visible |
 
 ### Keyboard shortcuts
 

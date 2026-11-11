@@ -114,6 +114,7 @@
         "src/js/player-subtitle-sync.js",
         "src/js/player-screenshot.js",
         "src/js/player-abloop.js",
+        "src/js/player-pinned.js",
         "src/js/player-position.js",
         "src/js/player-contextmenu.js",
         "src/js/player-thumb.js",

@@ -44,6 +44,7 @@
     this.seekStep = Math.min(300, Math.max(1, Number(this.settings.seekStep) || 5));
     this.skipStep = Math.min(300, Math.max(1, Number(this.settings.skipStep) || 10));
     this.timeDisplay = String(this.settings.timeDisplay || 'elapsed-total');
+    this.pinned = !!this.settings.pinned;
     this.activeSubtitle = null;
     this.subtitlesBound = false;
     this.subtitleTouched = false;
