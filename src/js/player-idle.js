@@ -63,6 +63,7 @@
         this.ui.subPanel.hidden === false ||
         (this.ui.abPanel && this.ui.abPanel.hidden === false) ||
         (this.ui.gearPanel && this.ui.gearPanel.hidden === false) ||
+        (this.ui.contextSubPanel && !this.ui.contextSubPanel.hidden) ||
         (this.ui.speedPanel && this.ui.speedPanel.hidden === false) ||
         this.ui.keys.hidden === false ||
         this.ui.context.hidden === false;
@@ -84,6 +85,7 @@
         if (this.ui.subPanel.hidden === false) return;
         if (this.ui.abPanel && this.ui.abPanel.hidden === false) return;
         if (this.ui.gearPanel && this.ui.gearPanel.hidden === false) return;
+        if (this.ui.contextSubPanel && !this.ui.contextSubPanel.hidden) return;
         if (this.ui.speedPanel && this.ui.speedPanel.hidden === false) return;
         if (this.ui.keys.hidden === false) return;
         if (this.ui.context.hidden === false) return;

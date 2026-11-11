@@ -414,6 +414,9 @@
         // arrives with a target that has no closest(). Without this guard the
         // handler throws and the panel never closes.
         const t = e.target instanceof Element ? e.target : null;
+        // Clicks inside the context-menu subtitle dropdown must not dismiss
+        // the context menu (or the dropdown) before the click lands.
+        if (t && t.closest(".vpe-ctx-sub-panel")) return;
         if (
           this.ui.speedPanel.hidden === false &&
           !(t && t.closest(".vpe-speed-wrap"))
