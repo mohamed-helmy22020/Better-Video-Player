@@ -69,8 +69,9 @@ other page on the web is left completely untouched.
 - **Picture-in-picture** and **fullscreen**, plus click the picture to play or
   pause and double-click for fullscreen.
 - **A right-click menu for the same controls.** Right-click the picture to get a
-  vertical menu with play/pause, the 10 second skips, speed, saving, audio,
-  subtitles, mute, picture-in-picture, fullscreen and the shortcut list. The
+  vertical menu with play/pause, the 10 second skips, saving, audio,
+  subtitles, the cue list, mute, picture-in-picture, fullscreen and the
+  shortcut list. The
   browser's own menu is replaced on the player, and the rows show the current
   state and shortcut.
 - **The controls get out of the way.** The bar stays hidden until the mouse
@@ -126,7 +127,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Back / forward | `10s` buttons, or `J` / `L` |
 | Volume | Slider plus mute, remembered between videos. Scroll up or down over the slider to change it, or `↑` / `↓` |
 | Audio track | Music-note button, shown when the file has more than one track. Pick a language from the list, or press `A` to cycle. The choice is remembered by language tag |
-| Subtitles | CC button, or `C`. Pick a track, **Off**, or **Add subtitle file…**; an added file has a **×** to remove it. A subtitle file can also be dragged and dropped onto the player. The subtitle panel also has **Sync** controls to delay/advance cues by 0.1s. The **Aa** button gives live size/position tweaks for the current video only. The **List** button opens a scrollable cue list with search; clicking a cue seeks there |
+| Subtitles | CC button, or `C`. Pick a track, **Off**, or **Add subtitle file…**; an added file has a **×** to remove it. A subtitle file can also be dragged and dropped onto the player. The subtitle panel also has **Sync** controls to delay/advance cues by 0.1s. The **Aa** button gives live size/position tweaks for the current video only. The **List** button opens a scrollable cue list with search; clicking a cue seeks there. It is also in the right-click menu |
 | A-B loop | `A-B` button in the bar. Set A (`I`) and B (`O`) points, toggle loop (`R`), clear (`X`). Seeking outside the range jumps to A |
 | Picture in picture | Button, or `P` |
 | Screenshot | Camera button, or right-click menu. Saves the current frame as a PNG |

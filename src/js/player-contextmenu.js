@@ -171,6 +171,12 @@
       });
       menu.append(subItem);
       add({
+        icon: ICON.list,
+        label: "Cue list",
+        hint: "",
+        onSelect: () => this.toggleCueList(),
+      });
+      add({
         icon: muted ? ICON.volMute : ICON.volMax,
         label: muted ? "Unmute" : "Mute",
         hint: "M",

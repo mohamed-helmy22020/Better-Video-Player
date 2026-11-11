@@ -50,27 +50,9 @@
       ui.cueListList = list;
       this.cueListQuery = "";
 
-      const open = () => {
-        const o = panel.hidden;
-        panel.hidden = !o;
-        btn.classList.toggle("vpe-on", !panel.hidden);
-        btn.setAttribute("aria-expanded", panel.hidden ? "false" : "true");
-        if (!panel.hidden) {
-          this.closeSpeedPanel();
-          this.closeAudioPanel();
-          this.closeSubtitlePanel();
-          this.closeSubtitleQuickPanel();
-          this.renderCueList();
-          this.syncCueListScroll();
-          this.paintChrome();
-        }
-        this.paintChrome();
-        this.scheduleIdleHide();
-      };
-
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        open.call(this);
+        this.toggleCueList();
       });
 
       search.addEventListener("input", (e) => {
@@ -84,6 +66,26 @@
       }
 
       this.paintCueList();
+    },
+
+    /** Toggle the cue side panel; the right-click menu uses this too. */
+    toggleCueList() {
+      const ui = this.ui;
+      if (!ui || !ui.cueListPanel) return;
+      const nextOpen = ui.cueListPanel.hidden;
+      ui.cueListPanel.hidden = !nextOpen;
+      if (nextOpen) {
+        // Only one popover at a time, exactly like the bar buttons.
+        this.closeSpeedPanel();
+        this.closeAudioPanel();
+        this.closeSubtitlePanel();
+        this.closeSubtitleQuickPanel();
+        this.renderCueList();
+        this.syncCueListScroll();
+      }
+      this.paintCueList();
+      this.paintChrome();
+      this.scheduleIdleHide();
     },
 
     closeCueList() {
