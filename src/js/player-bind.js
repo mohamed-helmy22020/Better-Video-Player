@@ -462,6 +462,13 @@
           }
           this.closeContextMenu();
         }
+        if (
+          this.ui.contextSubPanel &&
+          !this.ui.contextSubPanel.hidden &&
+          !(t && t.closest(".vpe-ctx-sub-panel"))
+        ) {
+          this.closeContextSubtitlePanel();
+        }
       });
 
       /* --- global shortcuts --- */

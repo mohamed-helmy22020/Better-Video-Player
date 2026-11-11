@@ -57,6 +57,7 @@
       this.ui.context.hidden = true;
       this.ui.context.textContent = "";
       this.contextSubtitleOpen = false;
+      this.closeContextSubtitlePanel();
       const prev = this.contextReturnFocus;
       this.contextReturnFocus = null;
       if (
@@ -147,91 +148,28 @@
           onSelect: () => this.toggleAudioPanel(),
         });
       }
-      if (this.contextSubtitleOpen) {
-        // Inline submenu mirroring the bar's subtitle panel.
-        const back = el("button", "vpe-context-item");
-        back.type = "button";
-        back.setAttribute("role", "menuitem");
-        const backIcon = el("span", "vpe-context-icon");
-        backIcon.textContent = "\u2190";
-        const backBody = el("span", "vpe-context-body");
-        const backLabel = el("span", "vpe-context-label");
-        backLabel.textContent = "Back";
-        backBody.append(backLabel);
-        back.append(backIcon, backBody, el("span", "vpe-context-hint"));
-        back.addEventListener("click", (e) => {
-          e.stopPropagation();
-          this.contextSubtitleOpen = false;
-          this.paintContextMenu();
-        });
-        menu.append(back);
-
-        const offItem = this.contextSubtitleRow("Off", "", !this.activeSubtitle, () => {
-          this.contextSubtitleOpen = false;
-          this.selectSubtitle(null);
-          this.closeContextMenu();
-        }, null);
-        menu.append(offItem);
-
-        subTracks.forEach((track, i) => {
-          const p = this.subtitleParts(track, i);
-          const removable = this.externalSubs.has(track) ? track : null;
-          const row = this.contextSubtitleRow(
-            p.name,
-            p.sub,
-            track === this.activeSubtitle,
-            () => {
-              this.contextSubtitleOpen = false;
-              this.selectSubtitle(track);
-              this.closeContextMenu();
-            },
-            removable,
-          );
-          menu.append(row);
-        });
-
-        const addRow = el("button", "vpe-context-item");
-        addRow.type = "button";
-        addRow.setAttribute("role", "menuitem");
-        const addIcon = el("span", "vpe-context-icon");
-        addIcon.textContent = "+";
-        const addBody = el("span", "vpe-context-body");
-        const addLabel = el("span", "vpe-context-label");
-        addLabel.textContent = "Add subtitle file\u2026";
-        addBody.append(addLabel);
-        addRow.append(addIcon, addBody, el("span", "vpe-context-hint"));
-        addRow.addEventListener("click", (e) => {
-          e.stopPropagation();
-          this.contextSubtitleOpen = false;
-          this.closeContextMenu();
-          if (ui.subFile) ui.subFile.click();
-        });
-        menu.append(addRow);
-      } else {
-        const subItem = el("button", "vpe-context-item");
-        subItem.type = "button";
-        subItem.setAttribute("role", "menuitem");
-        const subIcon = el("span", "vpe-context-icon");
-        subIcon.innerHTML = svg(ICON.subtitle);
-        const subBody = el("span", "vpe-context-body");
-        const subLabel = el("span", "vpe-context-label");
-        subLabel.textContent = "Subtitles";
-        subBody.append(subLabel);
-        if (subtitle) {
-          const subSecondary = el("span", "vpe-context-sub");
-          subSecondary.textContent = subtitle;
-          subBody.append(subSecondary);
-        }
-        const subHint = el("span", "vpe-context-hint");
-        subHint.textContent = "C";
-        subItem.append(subIcon, subBody, subHint);
-        subItem.addEventListener("click", (e) => {
-          e.stopPropagation();
-          this.contextSubtitleOpen = true;
-          this.paintContextMenu();
-        });
-        menu.append(subItem);
+      const subItem = el("button", "vpe-context-item");
+      subItem.type = "button";
+      subItem.setAttribute("role", "menuitem");
+      const subIcon = el("span", "vpe-context-icon");
+      subIcon.innerHTML = svg(ICON.subtitle);
+      const subBody = el("span", "vpe-context-body");
+      const subLabel = el("span", "vpe-context-label");
+      subLabel.textContent = "Subtitles";
+      subBody.append(subLabel);
+      if (subtitle) {
+        const subSecondary = el("span", "vpe-context-sub");
+        subSecondary.textContent = subtitle;
+        subBody.append(subSecondary);
       }
+      const subHint = el("span", "vpe-context-hint");
+      subHint.textContent = "C";
+      subItem.append(subIcon, subBody, subHint);
+      subItem.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.toggleContextSubtitlePanel();
+      });
+      menu.append(subItem);
       add({
         icon: muted ? ICON.volMute : ICON.volMax,
         label: muted ? "Unmute" : "Mute",
@@ -356,6 +294,91 @@
         wrap.append(rm);
       }
       return wrap;
+    },
+
+    toggleContextSubtitlePanel() {
+      if (this.ui.contextSubPanel && !this.ui.contextSubPanel.hidden) {
+        this.closeContextSubtitlePanel();
+      } else {
+        this.openContextSubtitlePanel();
+      }
+    },
+
+    openContextSubtitlePanel() {
+      const ui = this.ui;
+      if (!ui.contextSubPanel) {
+        const panel = el("div", "vpe-ctx-sub-panel");
+        const list = el("div", "vpe-ctx-sub-list");
+        const add = el("button", "vpe-sub-add", "&#43;&nbsp;Add subtitle file&hellip;");
+        add.type = "button";
+        panel.append(list, add);
+        ui.ui.append(panel);
+        ui.contextSubPanel = panel;
+        ui.contextSubList = list;
+        add.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.closeContextSubtitlePanel();
+          this.closeContextMenu();
+          if (ui.subFile) ui.subFile.click();
+        });
+      }
+      const panel = ui.contextSubPanel;
+      const list = ui.contextSubList;
+      list.textContent = "";
+      list.append(
+        this.subtitleRow("Off", "", !this.activeSubtitle, () => {
+          this.selectSubtitle(null);
+          this.closeContextSubtitlePanel();
+          this.closeContextMenu();
+        }, null),
+      );
+      this.subtitleTracks().forEach((track, i) => {
+        const p = this.subtitleParts(track, i);
+        const removable = this.externalSubs.has(track) ? track : null;
+        list.append(
+          this.subtitleRow(
+            p.name,
+            p.sub,
+            track === this.activeSubtitle,
+            () => {
+              this.selectSubtitle(track);
+              this.closeContextSubtitlePanel();
+              this.closeContextMenu();
+            },
+            removable,
+            (t) => {
+              this.removeSubtitle(t);
+              this.paintContextSubtitlePanel();
+            },
+          ),
+        );
+      });
+
+      panel.hidden = false;
+      this.paintContextSubtitlePanel();
+
+      const menu = ui.context;
+      const mr = menu.getBoundingClientRect();
+      const pr = panel.getBoundingClientRect();
+      let left = mr.right + 8;
+      if (left + pr.width > window.innerWidth - 8) {
+        left = mr.left - pr.width - 8;
+      }
+      let top = mr.top;
+      if (top + pr.height > window.innerHeight - 8) {
+        top = Math.max(8, window.innerHeight - pr.height - 8);
+      }
+      panel.style.left = Math.round(left) + "px";
+      panel.style.top = Math.round(top) + "px";
+    },
+
+    closeContextSubtitlePanel() {
+      const ui = this.ui;
+      if (ui && ui.contextSubPanel) ui.contextSubPanel.hidden = true;
+    },
+
+    paintContextSubtitlePanel() {
+      // The list is rebuilt in openContextSubtitlePanel; nothing extra needed.
     },
 
     onContextKey(e) {

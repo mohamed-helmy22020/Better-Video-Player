@@ -196,7 +196,7 @@
       this.paintContextMenu();
     },
 
-    subtitleRow(name, sub, active, onSelect, removable) {
+    subtitleRow(name, sub, active, onSelect, removable, onRemove) {
       const row = el("div", "vpe-sub-row");
       row.setAttribute("role", "none");
 
@@ -228,7 +228,8 @@
         remove.setAttribute("aria-label", "Remove " + name);
         remove.addEventListener("click", (e) => {
           e.stopPropagation();
-          this.removeSubtitle(removable);
+          if (typeof onRemove === "function") onRemove(removable);
+          else this.removeSubtitle(removable);
         });
         row.append(remove);
       }
