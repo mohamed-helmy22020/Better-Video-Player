@@ -12,11 +12,11 @@
       const label = el("span", "vpe-sub-sync-label", "Sync");
       const dec = el("button", "vpe-sub-sync-step", "&minus;");
       dec.type = "button";
-      dec.title = "Subtitles earlier by 0.5s";
+      dec.title = "Subtitles earlier by 0.1s";
       const val = el("span", "vpe-sub-sync-val", "0.0s");
       const inc = el("button", "vpe-sub-sync-step", "+");
       inc.type = "button";
-      inc.title = "Subtitles later by 0.5s";
+      inc.title = "Subtitles later by 0.1s";
       const reset = el("button", "vpe-sub-sync-reset", "Reset");
       reset.type = "button";
       reset.title = "Reset subtitle sync";
@@ -36,11 +36,11 @@
 
       dec.addEventListener("click", (e) => {
         e.stopPropagation();
-        adjust(-0.5);
+        adjust(-0.1);
       });
       inc.addEventListener("click", (e) => {
         e.stopPropagation();
-        adjust(0.5);
+        adjust(0.1);
       });
       reset.addEventListener("click", (e) => {
         e.stopPropagation();
