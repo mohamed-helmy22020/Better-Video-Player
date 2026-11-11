@@ -46,6 +46,9 @@
     this.timeDisplay = String(this.settings.timeDisplay || 'elapsed-total');
     this.pinned = !!this.settings.pinned;
     this.contextSubtitleOpen = false;
+    // Per-session subtitle tweaks (size/position) that override the global
+    // popup settings for this video only.
+    this.subSession = { fontSize: null, bottom: null };
     this.activeSubtitle = null;
     this.subtitlesBound = false;
     this.subtitleTouched = false;

@@ -250,7 +250,7 @@
         if (
           t &&
           t.closest(
-            ".vpe-context, .vpe-speed-panel, .vpe-audio-panel, .vpe-sub-panel, .vpe-ab-panel, .vpe-gear-panel",
+            ".vpe-context, .vpe-speed-panel, .vpe-audio-panel, .vpe-sub-panel, .vpe-ab-panel, .vpe-gear-panel, .vpe-ctx-sub-panel, .vpe-subquick-panel",
           )
         )
           return;
@@ -440,6 +440,15 @@
           !(t && t.closest(".vpe-sub-wrap"))
         ) {
           this.closeSubtitlePanel();
+        }
+        if (
+          this.ui.subQuickPanel &&
+          !this.ui.subQuickPanel.hidden &&
+          !(t && t.closest(".vpe-subquick-panel, .vpe-btn-subquick"))
+        ) {
+          this.ui.subQuickPanel.hidden = true;
+          if (this.ui.subQuickBtn) this.ui.subQuickBtn.classList.remove("vpe-on");
+          this.paintChrome();
         }
         if (
           this.ui.abPanel &&

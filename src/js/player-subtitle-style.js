@@ -22,13 +22,14 @@
       const el = this.ui && this.ui.subs;
       if (!el) return;
       const s = (this.settings && this.settings.subtitleStyle) || {};
+      const session = this.subSession || {};
 
       const set = (name, value) => {
         if (value == null || value === "") el.style.removeProperty(name);
         else el.style.setProperty(name, value);
       };
 
-      const size = Number(s.fontSize);
+      const size = session.fontSize != null ? Number(session.fontSize) : Number(s.fontSize);
       set(
         "--vpe-sub-font-size",
         Number.isFinite(size) && size > 0 ? size + "px" : null,
@@ -46,7 +47,8 @@
         : 0.62;
       set("--vpe-sub-bg", "rgba(" + hexToRgb(bg) + ", " + opacity + ")");
 
-      const bottom = Number(s.bottom);
+      const bottom =
+        session.bottom != null ? Number(session.bottom) : Number(s.bottom);
       set(
         "--vpe-sub-bottom",
         Number.isFinite(bottom) && bottom >= 0 ? bottom + "px" : null,

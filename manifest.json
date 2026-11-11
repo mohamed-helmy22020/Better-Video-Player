@@ -112,6 +112,7 @@
         "src/js/player-dragdrop.js",
         "src/js/player-subtitle-style.js",
         "src/js/player-subtitle-sync.js",
+        "src/js/player-subtitle-quick.js",
         "src/js/player-screenshot.js",
         "src/js/player-abloop.js",
         "src/js/player-pinned.js",

@@ -61,6 +61,7 @@
         this.ui.speedPanel.hidden === false ||
         this.ui.audioPanel.hidden === false ||
         this.ui.subPanel.hidden === false ||
+        (this.ui.subQuickPanel && !this.ui.subQuickPanel.hidden) ||
         (this.ui.abPanel && this.ui.abPanel.hidden === false) ||
         (this.ui.gearPanel && this.ui.gearPanel.hidden === false) ||
         (this.ui.contextSubPanel && !this.ui.contextSubPanel.hidden) ||
@@ -83,6 +84,7 @@
         if (this.ui.speedPanel.hidden === false) return;
         if (this.ui.audioPanel.hidden === false) return;
         if (this.ui.subPanel.hidden === false) return;
+        if (this.ui.subQuickPanel && !this.ui.subQuickPanel.hidden) return;
         if (this.ui.abPanel && this.ui.abPanel.hidden === false) return;
         if (this.ui.gearPanel && this.ui.gearPanel.hidden === false) return;
         if (this.ui.contextSubPanel && !this.ui.contextSubPanel.hidden) return;
