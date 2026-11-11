@@ -259,6 +259,7 @@
       ["M", "Mute"],
       ["A", "Cycle audio track"],
       ["C", "Subtitles menu"],
+      ["[ / ]", "Subtitle sync -0.1 / +0.1s"],
       ["S", "Turn position saving on / off"],
       ["F", "Fullscreen"],
       ["P", "Picture in picture"],
