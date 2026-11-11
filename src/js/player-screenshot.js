@@ -58,7 +58,9 @@
       const dpr = window.devicePixelRatio || 1;
       const resp = await ask("vpe:captureVisibleTab", {});
       if (!resp || !resp.ok || !resp.dataUrl) {
-        this.showNote("Screenshot not available for this video");
+        this.showNote(
+          "Screenshot not available: " + (resp && resp.error ? resp.error : "no response"),
+        );
         return;
       }
       const img = new Image();
@@ -68,7 +70,7 @@
         img.onerror = reject;
       }).catch(() => null);
       if (!img.naturalWidth) {
-        this.showNote("Screenshot not available for this video");
+        this.showNote("Screenshot not available: image failed to load");
         return;
       }
       const cropCanvas = document.createElement("canvas");
@@ -93,7 +95,7 @@
         this.downloadScreenshot(url, v);
         this.showNote("Screenshot saved");
       } catch (e) {
-        this.showNote("Screenshot not available for this video");
+        this.showNote("Screenshot not available: " + (e && e.message ? e.message : e));
       }
     },
 
