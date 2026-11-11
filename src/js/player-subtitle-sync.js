@@ -13,7 +13,12 @@
       const dec = el("button", "vpe-sub-sync-step", "&minus;");
       dec.type = "button";
       dec.title = "Subtitles earlier by 0.1s";
-      const val = el("span", "vpe-sub-sync-val", "0.0s");
+      const val = el("input", "vpe-sub-sync-val");
+      val.type = "number";
+      val.step = "0.1";
+      val.min = "-10";
+      val.max = "10";
+      val.value = "0";
       const inc = el("button", "vpe-sub-sync-step", "+");
       inc.type = "button";
       inc.title = "Subtitles later by 0.1s";
@@ -28,6 +33,22 @@
       const adjust = (delta) => {
         const next = Math.round((this.subtitleDelay + delta) * 10) / 10;
         this.subtitleDelay = Math.min(10, Math.max(-10, next));
+        this.paintSubtitleSync();
+        this.pushSettings();
+        this.subCueKey = null;
+        this.updateSubtitleText();
+      };
+
+      const applyTyped = () => {
+        const n = Number(val.value);
+        if (!Number.isFinite(n)) {
+          this.paintSubtitleSync();
+          return;
+        }
+        this.subtitleDelay = Math.min(
+          10,
+          Math.max(-10, Math.round(n * 10) / 10),
+        );
         this.paintSubtitleSync();
         this.pushSettings();
         this.subCueKey = null;
@@ -50,6 +71,25 @@
         this.subCueKey = null;
         this.updateSubtitleText();
       });
+      val.addEventListener("change", (e) => {
+        e.stopPropagation();
+        applyTyped();
+      });
+      val.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          applyTyped();
+          e.preventDefault();
+        }
+      });
+      val.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          adjust(e.deltaY < 0 ? 0.1 : -0.1);
+        },
+        { passive: false },
+      );
       for (const evt of ["pointerdown", "pointerup", "click"]) {
         wrap.addEventListener(evt, (e) => e.stopPropagation());
       }
@@ -60,8 +100,7 @@
     paintSubtitleSync() {
       const sync = this.ui && this.ui.subSync;
       if (!sync) return;
-      const sign = this.subtitleDelay > 0 ? "+" : "";
-      sync.val.textContent = sign + this.subtitleDelay.toFixed(1) + "s";
+      sync.val.value = (Math.round(this.subtitleDelay * 10) / 10).toFixed(1);
     },
   });
 })();

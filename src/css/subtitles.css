@@ -165,9 +165,22 @@ html.vpe-page .vpe-sub-sync-label {
 
 html.vpe-page .vpe-sub-sync-val {
   flex: 1 1 auto;
+  width: 64px;
+  padding: 2px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 5px;
+  background: transparent;
+  color: #fff;
   text-align: center;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
+  -moz-appearance: textfield;
+}
+
+html.vpe-page .vpe-sub-sync-val::-webkit-outer-spin-button,
+html.vpe-page .vpe-sub-sync-val::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 html.vpe-page .vpe-sub-sync-step,
