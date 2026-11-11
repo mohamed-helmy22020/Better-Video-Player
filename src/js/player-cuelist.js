@@ -15,7 +15,12 @@
       const panel = el("div", "vpe-cuelist-panel");
       panel.hidden = true;
 
+      const header = el("div", "vpe-cuelist-header");
       const title = el("div", "vpe-cuelist-title", "Cues");
+      const closeBtn = el("button", "vpe-cuelist-close", "\u00d7");
+      closeBtn.type = "button";
+      closeBtn.title = "Close cue list";
+      header.append(title, closeBtn);
 
       const search = el("input", "vpe-cuelist-search");
       search.type = "search";
@@ -23,7 +28,14 @@
 
       const list = el("div", "vpe-cuelist-list");
 
-      panel.append(title, search, list);
+      panel.append(header, search, list);
+
+      closeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.closeCueList();
+        this.paintChrome();
+        this.scheduleIdleHide();
+      });
 
       if (ui.btnSub && ui.btnSub.parentNode === ui.subWrap) {
         ui.subWrap.insertBefore(btn, ui.subPanel || null);

@@ -561,22 +561,46 @@ html.vpe-page .vpe-btn-cuelist.vpe-on {
 }
 
 html.vpe-page .vpe-cuelist-panel {
-  position: absolute;
+  position: fixed;
+  top: 0;
   right: 0;
-  bottom: calc(100% + 8px);
   width: 320px;
-  max-width: calc(100vw - 16px);
-  max-height: 40vh;
-  padding: 8px;
-  border-radius: 10px;
-  background: rgba(16, 16, 19, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  max-width: 90vw;
+  height: 100vh;
+  padding: 12px;
+  border-radius: 0;
+  background: rgba(16, 16, 19, 0.97);
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.5);
   pointer-events: auto;
-  z-index: 6;
+  z-index: 7;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+
+html.vpe-page .vpe-cuelist-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+html.vpe-page .vpe-cuelist-close {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  font: 600 18px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html.vpe-page .vpe-cuelist-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
 
 html.vpe-page .vpe-cuelist-title {
@@ -599,7 +623,7 @@ html.vpe-page .vpe-cuelist-search {
 
 html.vpe-page .vpe-cuelist-list {
   overflow-y: auto;
-  max-height: 32vh;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 2px;

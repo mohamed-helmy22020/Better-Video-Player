@@ -442,14 +442,8 @@
         ) {
           this.closeSubtitlePanel();
         }
-        if (
-          this.ui.cueListPanel &&
-          !this.ui.cueListPanel.hidden &&
-          !(t && t.closest(".vpe-cuelist-panel"))
-        ) {
-          this.closeCueList();
-          this.paintChrome();
-        }
+        // Cue list panel is not dismissed by outside clicks; only its button
+        // or the X button closes it.
         if (
           this.ui.subQuickPanel &&
           !this.ui.subQuickPanel.hidden &&
