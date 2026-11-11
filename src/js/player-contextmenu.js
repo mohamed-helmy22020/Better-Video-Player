@@ -181,6 +181,12 @@
         onSelect: () => this.toggleFullscreen(),
       });
       add({
+        icon: ICON.screenshot,
+        label: "Screenshot",
+        hint: "",
+        onSelect: () => this.takeScreenshot(),
+      });
+      add({
         text: "?",
         label: "Keyboard shortcuts",
         hint: "?",
