@@ -5,7 +5,7 @@
   <p>
     <img src="https://img.shields.io/badge/manifest-MV3-4285f4" alt="Manifest V3">
     <img src="https://img.shields.io/badge/browser-Brave%20%2F%20Chromium-fb542b" alt="Brave and Chromium">
-    <img src="https://img.shields.io/badge/permissions-storage%20only-34a853" alt="Storage permission only">
+    <img src="https://img.shields.io/badge/permissions-storage%20%2B%20activeTab-34a853" alt="Storage and activeTab permissions">
   </p>
 </div>
 
