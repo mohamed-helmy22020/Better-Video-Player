@@ -297,6 +297,12 @@
       };
       const progress =
         L.enabled && L.count > 0 ? " (" + (L.done || 0) + "/" + L.count + ")" : "";
+      const remaining =
+        L.enabled && L.count > 0
+          ? Math.max(0, L.count - (L.done || 0))
+          : 0;
+      ui.btnAB.textContent =
+        remaining > 0 ? "A-B \u00d7" + remaining : "A-B";
       ui.btnAB.classList.toggle("vpe-on", !!L.enabled);
       ui.btnAB.title =
         L.enabled && L.a != null && L.b != null
