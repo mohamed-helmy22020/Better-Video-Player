@@ -15,6 +15,16 @@
       this.wake();
       if (v.paused || v.ended) {
         if (v.ended) this.seekTo(0);
+        const L = this.abLoop;
+        if (
+          L &&
+          L.enabled &&
+          L.a != null &&
+          L.b != null &&
+          (v.currentTime < L.a || v.currentTime > L.b)
+        ) {
+          this.seekTo(L.a);
+        }
         const p = v.play();
         if (p && typeof p.catch === "function") p.catch(() => {});
       } else {

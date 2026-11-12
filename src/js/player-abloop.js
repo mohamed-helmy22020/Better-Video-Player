@@ -238,6 +238,12 @@
       }
       if (!L.enabled) L.done = 0;
       L.enabled = !L.enabled;
+      if (
+        L.enabled &&
+        (this.v.currentTime < L.a || this.v.currentTime > L.b)
+      ) {
+        this.seekTo(L.a);
+      }
       this.paintABLoop();
       this.showNote(L.enabled ? "A-B loop on" : "A-B loop off");
     },
