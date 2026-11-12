@@ -177,6 +177,12 @@
         onSelect: () => this.toggleCueList(),
       });
       add({
+        icon: ICON.loop,
+        label: this.v.loop ? "Turn off looping" : "Loop video",
+        hint: "",
+        onSelect: () => this.toggleLoop(),
+      });
+      add({
         icon: muted ? ICON.volMute : ICON.volMax,
         label: muted ? "Unmute" : "Mute",
         hint: "M",

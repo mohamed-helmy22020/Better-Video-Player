@@ -76,7 +76,8 @@ html.vpe-page .vpe-btn-keys.vpe-on {
   opacity: 1;
 }
 
-html.vpe-page .vpe-btn-pin.vpe-on {
+html.vpe-page .vpe-btn-pin.vpe-on,
+html.vpe-page .vpe-btn-loop.vpe-on {
   background: var(--vpe-accent);
 }
 

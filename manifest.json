@@ -117,6 +117,7 @@
         "src/js/player-cuelist.js",
         "src/js/player-screenshot.js",
         "src/js/player-abloop.js",
+        "src/js/player-loop.js",
         "src/js/player-pinned.js",
         "src/js/player-gear.js",
         "src/js/player-position.js",

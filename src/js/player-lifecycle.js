@@ -30,6 +30,7 @@
       this.bindCueList();
       this.bindScreenshot();
       this.bindABLoop();
+      this.bindLoop();
       this.bindPinned();
       this.bindGearSettings();
       this.startSaveTimer();
