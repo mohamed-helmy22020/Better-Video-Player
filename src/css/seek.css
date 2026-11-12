@@ -49,6 +49,34 @@ html.vpe-page .vpe-played {
   border-radius: 2px;
 }
 
+/* A/B loop points stay visible on the progress bar, even while the bar is
+   tucked: they are drawn above the played range and below the knob. */
+html.vpe-page .vpe-ab-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+html.vpe-page .vpe-ab-mark {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 14px;
+  margin: -7px 0 0 -1px;
+  border-radius: 1px;
+  background: #ffd166;
+  box-shadow: 0 0 4px rgba(255, 209, 102, 0.65);
+}
+
+html.vpe-page .vpe-ab-mark-b {
+  background: #ff8a65;
+  box-shadow: 0 0 4px rgba(255, 138, 101, 0.65);
+}
+
+html.vpe-page .vpe-ab-mark[hidden] {
+  display: none;
+}
+
 html.vpe-page .vpe-knob {
   position: absolute;
   top: 50%;

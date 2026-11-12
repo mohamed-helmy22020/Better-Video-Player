@@ -84,9 +84,13 @@
 
     const buffered = el("div", "vpe-buf");
     const played = el("div", "vpe-played");
+    const abMarks = el("div", "vpe-ab-marks");
+    const abMarkA = el("i", "vpe-ab-mark vpe-ab-mark-a");
+    const abMarkB = el("i", "vpe-ab-mark vpe-ab-mark-b");
+    abMarks.append(abMarkA, abMarkB);
     const knob = el("div", "vpe-knob");
 
-    seek.append(buffered, played, knob);
+    seek.append(buffered, played, abMarks, knob);
 
     /* ---- hover preview: thumbnail + time ---- */
     const preview = el("div", "vpe-preview");
@@ -305,6 +309,9 @@
       seek,
       buffered,
       played,
+      abMarks,
+      abMarkA,
+      abMarkB,
       knob,
       preview,
       previewThumb,

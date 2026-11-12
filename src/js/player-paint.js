@@ -13,6 +13,7 @@
       this.paintSpeed();
       this.paintSave();
       this.paintLoop();
+      this.paintABLoop();
       this.syncAudio(false);
       this.syncSubtitles();
       // Re-measured here as well as on resize: the strips are cached, and this

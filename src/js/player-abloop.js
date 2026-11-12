@@ -1,7 +1,7 @@
 (() => {
   const VPE = globalThis.__VPE__;
   const Player = VPE.Player;
-  const { el, svg, ICON, fmt } = VPE;
+  const { el, svg, ICON, fmt, clamp } = VPE;
 
   function fmtT(t) {
     return Number.isFinite(t) ? fmt(t) : "--:--";
@@ -253,9 +253,26 @@
       this.showNote("A-B loop cleared");
     },
 
+    paintABMarks() {
+      const ui = this.ui;
+      if (!ui || !ui.abMarks) return;
+      const d = this.duration();
+      const L = this.abLoop || {};
+      const place = (mark, t) => {
+        if (!mark) return;
+        const valid = d > 0 && Number.isFinite(t);
+        mark.hidden = !valid;
+        if (valid) mark.style.left = clamp((t / d) * 100, 0, 100) + "%";
+      };
+      place(ui.abMarkA, L.a);
+      place(ui.abMarkB, L.b);
+    },
+
     paintABLoop() {
       const ui = this.ui;
-      if (!ui || !ui.btnAB) return;
+      if (!ui) return;
+      this.paintABMarks();
+      if (!ui.btnAB) return;
       const L = this.abLoop || {
         a: null,
         b: null,
