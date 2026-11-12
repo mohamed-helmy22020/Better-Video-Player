@@ -52,11 +52,18 @@
       this.scheduleIdleHide();
     },
 
+    openCueContextMenu(x, y, index) {
+      this.contextMenuMode = "cue";
+      this.cueContextMenuIndex = Number(index);
+      this.openContextMenu(x, y);
+    },
+
     closeContextMenu(restoreFocus = false) {
       if (this.ui.context.hidden) return;
       this.ui.context.hidden = true;
       this.ui.context.textContent = "";
       this.contextSubtitleOpen = false;
+      this.contextMenuMode = "main";
       this.closeContextSubtitlePanel();
       const prev = this.contextReturnFocus;
       this.contextReturnFocus = null;
@@ -111,6 +118,44 @@
       menu.textContent = "";
       const add = (row) => menu.append(this.contextRow(row));
       const separator = () => menu.append(el("div", "vpe-context-sep"));
+
+      if (this.contextMenuMode === "cue") {
+        const idx = this.cueContextMenuIndex;
+        const cues = this.cueListCues();
+        const cue = cues[idx];
+        add({
+          text: "C",
+          label: "Copy cue",
+          hint: "",
+          onSelect: () => this.copyCueText(idx),
+        });
+        if (cue && this.cueLookupEnabled()) {
+          add({
+            text: "L",
+            label: "Look up cue",
+            hint: "",
+            onSelect: () => this.openCueLookup(cue),
+          });
+        }
+        if (cue) {
+          add({
+            text: "\\u2192",
+            label: "Go to cue",
+            hint: "",
+            onSelect: () => {
+              this.seekTo(cue.startTime);
+              this.savePosition();
+            },
+          });
+        }
+
+        if (focusIndex >= 0) {
+          const items = menu.querySelectorAll(".vpe-context-item");
+          const next = items[Math.min(focusIndex, items.length - 1)];
+          if (next) next.focus({ preventScroll: true });
+        }
+        return;
+      }
 
       add({
         icon: playing ? ICON.pause : ICON.play,

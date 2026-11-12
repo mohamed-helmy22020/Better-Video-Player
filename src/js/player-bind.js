@@ -254,6 +254,20 @@
       /* --- right-click menu --- */
       ui.stage.addEventListener("contextmenu", (e) => {
         const t = e.target instanceof Element ? e.target : null;
+        // Right-clicking a cue in the cue list opens a small cue menu with
+        // the same actions as the row's buttons, instead of the main menu.
+        const cueItem = t && t.closest ? t.closest(".vpe-cuelist-item") : null;
+        const cueList = t && t.closest ? t.closest(".vpe-cuelist-list") : null;
+        if (cueItem && cueList && cueList.contains(cueItem)) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.openCueContextMenu(
+            e.clientX,
+            e.clientY,
+            Number(cueItem.dataset.index),
+          );
+          return;
+        }
         // The panels keep their native menu: they can contain text a user may
         // want to copy. Everywhere else the player's own menu replaces it.
         if (
