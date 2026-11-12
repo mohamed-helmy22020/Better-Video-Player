@@ -175,6 +175,12 @@
           hint: "O",
           onSelect: () => this.setABPoint("b"),
         });
+        add({
+          text: "X",
+          label: "Clear A and B",
+          hint: "",
+          onSelect: () => this.clearABLoop(),
+        });
 
         if (focusIndex >= 0) {
           const items = menu.querySelectorAll(".vpe-context-item");

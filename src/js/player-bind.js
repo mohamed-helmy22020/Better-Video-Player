@@ -49,6 +49,9 @@
 
       /* --- seek bar --- */
       ui.seek.addEventListener("pointerdown", (e) => {
+        // Right-click opens the A-B point menu; it must not start a drag or
+        // move the playhead.
+        if (e.button !== 0) return;
         if (this.duration() <= 0) return;
         this.dragging = true;
         ui.seek.classList.add("vpe-dragging");
