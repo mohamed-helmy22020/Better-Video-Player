@@ -123,6 +123,17 @@
         const idx = this.cueContextMenuIndex;
         const cues = this.cueListCues();
         const cue = cues[idx];
+        if (cue) {
+          add({
+            text: "\u2192",
+            label: "Go to cue",
+            hint: "",
+            onSelect: () => {
+              this.seekTo(cue.startTime);
+              this.savePosition();
+            },
+          });
+        }
         add({
           text: "C",
           label: "Copy cue",
@@ -135,17 +146,6 @@
             label: "Look up cue",
             hint: "",
             onSelect: () => this.openCueLookup(cue),
-          });
-        }
-        if (cue) {
-          add({
-            text: "\\u2192",
-            label: "Go to cue",
-            hint: "",
-            onSelect: () => {
-              this.seekTo(cue.startTime);
-              this.savePosition();
-            },
           });
         }
 

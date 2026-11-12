@@ -527,6 +527,19 @@
         }
       });
 
+      // Capture-phase dismissal so panels that stopPropagation (such as the
+      // cue list) cannot keep an open context menu alive.
+      document.addEventListener(
+        "pointerdown",
+        (e) => {
+          const t = e.target instanceof Element ? e.target : null;
+          if (this.ui.context.hidden) return;
+          if (t && t.closest(".vpe-context")) return;
+          this.closeContextMenu();
+        },
+        true,
+      );
+
       /* --- global shortcuts --- */
       window.addEventListener("keydown", (e) => this.onKey(e), true);
 

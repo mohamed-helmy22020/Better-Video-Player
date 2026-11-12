@@ -119,6 +119,16 @@
       for (const evt of ["pointerdown", "pointerup", "click"]) {
         panel.addEventListener(evt, (e) => e.stopPropagation());
       }
+      panel.addEventListener(
+        "pointerdown",
+        (e) => {
+          const t = e.target instanceof Element ? e.target : null;
+          if (this.ui.context.hidden) return;
+          if (t && t.closest(".vpe-context")) return;
+          this.closeContextMenu();
+        },
+        true,
+      );
 
       this.paintCueList();
     },
