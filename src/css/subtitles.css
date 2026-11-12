@@ -782,6 +782,14 @@ html.vpe-page .vpe-cuelist-jump {
   line-height: 1.35;
 }
 
+html.vpe-page .vpe-cuelist-actions {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: stretch;
+}
+
 html.vpe-page .vpe-cuelist-copy {
   flex: 0 0 auto;
   white-space: nowrap;

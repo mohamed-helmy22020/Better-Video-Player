@@ -196,7 +196,9 @@
         lookup.setAttribute("aria-label", "Open cue lookup for this cue");
         if (!this.cueLookupEnabled()) lookup.hidden = true;
 
-        item.append(jump, copy, lookup);
+        const actions = el("div", "vpe-cuelist-actions");
+        actions.append(copy, lookup);
+        item.append(jump, actions);
         list.append(item);
       });
       this.filterCueList();
