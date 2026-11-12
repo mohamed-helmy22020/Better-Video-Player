@@ -67,6 +67,9 @@
         delay;
       if (key === this.subCueKey) return;
       this.subCueKey = key;
+      // Only the cue text itself becomes a double-click target; the rest of
+      // the layer stays click-through so it never blocks the picture.
+      box.classList.toggle("vpe-cue-lookup", this.cueLookupEnabled());
       box.textContent = "";
       if (!cues.length) {
         box.hidden = true;

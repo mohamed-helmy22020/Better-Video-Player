@@ -100,6 +100,7 @@
         "src/js/cue-render.js",
         "src/js/build-ui.js",
         "src/js/player-core.js",
+        "src/js/player-cue-link.js",
         "src/js/player-lifecycle.js",
         "src/js/player-bind.js",
         "src/js/player-resume.js",

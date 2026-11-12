@@ -36,6 +36,7 @@
       this.settings.subtitleLanguage || "",
     ).toLowerCase();
     this.wordLookupUrl = String(this.settings.wordLookupUrl || "");
+    this.cueLookupUrl = String(this.settings.cueLookupUrl || "");
     this.subtitleDelay = Number(this.settings.subtitleDelay || 0);
     if (!Number.isFinite(this.subtitleDelay)) this.subtitleDelay = 0;
     if (this.saved && Number.isFinite(this.saved.subDelay)) {

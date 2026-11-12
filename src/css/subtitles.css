@@ -368,6 +368,13 @@ html.vpe-page .vpe-sub-cue + .vpe-sub-cue {
   margin-top: 0.2em;
 }
 
+/* Only the cue text becomes a double-click target when a cue lookup template
+   is configured; the surrounding layer stays click-through. */
+html.vpe-page .vpe-subs.vpe-cue-lookup .vpe-sub-cue {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
 /* Drag-and-drop target shown while a subtitle file is being dragged over the
    player. It is pointer-events:none so it never blocks the drop reaching the
    stage, and it sits above the cue layer but below the control bar. */

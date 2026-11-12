@@ -7,12 +7,18 @@
   // anything else (javascript:, data:, a template without the placeholder) is
   // ignored, and cue text itself never reaches a URL or innerHTML.
   const WORD_PLACEHOLDER = "${word}";
+  const CUE_PLACEHOLDER = "${cue}";
   let wordSegmenter; // undefined until probed; null when unavailable
 
-  function wordLookupHref(template, word) {
+  /**
+   * Fill a user-configured lookup template. Words and whole cues share the
+   * same scheme guard: a bare host gains https, and anything that is not
+   * http(s) after substitution is refused.
+   */
+  function templateHref(template, placeholder, value) {
     const raw = String(template || "").trim();
-    if (!raw || !raw.includes(WORD_PLACEHOLDER)) return null;
-    const filled = raw.split(WORD_PLACEHOLDER).join(encodeURIComponent(word));
+    if (!raw || !raw.includes(placeholder)) return null;
+    const filled = raw.split(placeholder).join(encodeURIComponent(value));
     // Accept both a full URL and the bare "www.example.com/${word}" form.
     const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(filled)
       ? filled
@@ -25,6 +31,16 @@
     } catch {
       return null;
     }
+  }
+
+  function wordLookupHref(template, word) {
+    return templateHref(template, WORD_PLACEHOLDER, word);
+  }
+
+  function cueLookupHref(template, cue) {
+    const text = String(cue || "").replace(/\s+/g, " ").trim();
+    if (!text) return null;
+    return templateHref(template, CUE_PLACEHOLDER, text);
   }
 
   function cueWordSegmenter() {
@@ -130,5 +146,5 @@
   }
 
 
-  Object.assign(VPE, { CUE_TAGS, WORD_PLACEHOLDER, wordLookupHref, cueWordSegmenter, appendCueWord, appendCueText, appendCueNode, cueToFragment });
+  Object.assign(VPE, { CUE_TAGS, WORD_PLACEHOLDER, CUE_PLACEHOLDER, wordLookupHref, cueLookupHref, cueWordSegmenter, appendCueWord, appendCueText, appendCueNode, cueToFragment });
 })();

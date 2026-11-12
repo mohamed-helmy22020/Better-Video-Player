@@ -6,7 +6,7 @@ const POS_PREFIX = 'vpe:pos:';
 // Only used to fill in gaps. The full set lives in background.js, and anything
 // stored wins - so this staying short cannot silently reset a setting. Keep the
 // two in step though, or a setting missing here reads as undefined in the UI.
-const DEFAULTS = { enabled: true, saveEverySec: 15, savePositions: true, speed: 1, volume: 1, muted: false, audioLanguage: '', subtitleLanguage: '', wordLookupUrl: '', subtitleDelay: 0, seekStep: 5, skipStep: 10, timeDisplay: 'elapsed-total', pinned: false, subtitleStyle: { fontSize: 20, fontFamily: 'system', color: '#ffffff', backgroundColor: '#000000', backgroundOpacity: 0.62, bottom: 48, bold: false, italic: false, outline: true, maxWidth: 92 } };
+const DEFAULTS = { enabled: true, saveEverySec: 15, savePositions: true, speed: 1, volume: 1, muted: false, audioLanguage: '', subtitleLanguage: '', wordLookupUrl: '', cueLookupUrl: '', subtitleDelay: 0, seekStep: 5, skipStep: 10, timeDisplay: 'elapsed-total', pinned: false, subtitleStyle: { fontSize: 20, fontFamily: 'system', color: '#ffffff', backgroundColor: '#000000', backgroundOpacity: 0.62, bottom: 48, bold: false, italic: false, outline: true, maxWidth: 92 } };
 
 const $ = (id) => document.getElementById(id);
 
@@ -85,6 +85,21 @@ function refreshWordLookupHint(value) {
   }
 }
 
+const CUE_LOOKUP_HINT =
+  'Include ${cue} where the double-clicked cue text should go. Bare hosts are prefixed with https://. Only http:/https: targets open; leave blank to disable cue links.';
+
+function refreshCueLookupHint(value) {
+  const hint = $('cueLookupHint');
+  const v = String(value == null ? $('cueLookupUrl').value : value).trim();
+  if (v && !v.includes('${cue}')) {
+    hint.textContent = 'Missing ${cue} placeholder; double-click stays disabled.';
+    hint.classList.add('vpe-url-warn');
+  } else {
+    hint.textContent = CUE_LOOKUP_HINT;
+    hint.classList.remove('vpe-url-warn');
+  }
+}
+
 function render() {
   $('enabled').checked = settings.enabled !== false;
 
@@ -96,6 +111,9 @@ function render() {
 
   $('wordLookupUrl').value = String(settings.wordLookupUrl || '');
   refreshWordLookupHint(settings.wordLookupUrl || '');
+
+  $('cueLookupUrl').value = String(settings.cueLookupUrl || '');
+  refreshCueLookupHint(settings.cueLookupUrl || '');
 
   $('seekStep').value = String(settings.seekStep != null ? settings.seekStep : 5);
   $('skipStep').value = String(settings.skipStep != null ? settings.skipStep : 10);
@@ -160,6 +178,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     await saveSettings({ wordLookupUrl: value });
     refreshWordLookupHint(value);
     if (value && !value.includes('${word}')) flash('Missing ${word} placeholder');
+  });
+
+  $('cueLookupUrl').addEventListener('input', (e) => {
+    refreshCueLookupHint(e.target.value);
+  });
+  $('cueLookupUrl').addEventListener('change', async (e) => {
+    const value = String(e.target.value || '').trim();
+    await saveSettings({ cueLookupUrl: value });
+    refreshCueLookupHint(value);
+    if (value && !value.includes('${cue}')) flash('Missing ${cue} placeholder');
   });
 
   $('subFontSize').addEventListener('change', async (e) => {

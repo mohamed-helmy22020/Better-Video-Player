@@ -78,6 +78,17 @@
         this.savePosition();
       });
 
+      list.addEventListener("dblclick", (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target || target.closest(".vpe-cuelist-copy")) return;
+        const row = target.closest(".vpe-cuelist-item");
+        if (!row || !list.contains(row)) return;
+        const cue = this.cueListCues()[Number(row.dataset.index)];
+        if (!cue || !this.openCueLookup(cue)) return;
+        e.preventDefault();
+        e.stopPropagation();
+      });
+
       for (const evt of ["pointerdown", "pointerup", "click"]) {
         panel.addEventListener(evt, (e) => e.stopPropagation());
       }
@@ -140,7 +151,11 @@
         jump.type = "button";
         const time = el("span", "vpe-cuelist-time", fmt(cue.startTime));
         const text = el("span", "vpe-cuelist-text");
-        text.textContent = String(cue.text || "").replace(/<[^>]*>/g, "");
+        text.textContent = this.cuePlainText(cue);
+        if (this.cueLookupEnabled()) {
+          item.classList.add("vpe-cuelist-linkable");
+          jump.title = "Double-click to open this cue";
+        }
         jump.append(time, text);
 
         const copy = el("button", "vpe-cuelist-copy", "Copy");
@@ -157,7 +172,7 @@
     async copyCueText(index) {
       const cue = this.cueListCues()[index];
       if (!cue) return;
-      const text = String(cue.text || "").replace(/<[^>]*>/g, "").trim();
+      const text = this.cuePlainText(cue);
       if (!text) return;
       let ok = false;
       try {

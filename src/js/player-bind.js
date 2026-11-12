@@ -348,6 +348,13 @@
           if (this.v && !this.v.paused) this.v.pause();
           return;
         }
+        const cueEl = e.target.closest(".vpe-sub-cue");
+        if (cueEl && this.openCueLookup(cueEl.textContent || "")) {
+          clearTimeout(clickTimer);
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         if (
           e.target.closest(".vpe-bar") ||
           e.target.closest(".vpe-keys") ||

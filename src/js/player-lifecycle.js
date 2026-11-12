@@ -52,6 +52,15 @@
             this.subCueKey = null;
             this.updateSubtitleText();
           }
+          const nextCueTemplate = String(next.cueLookupUrl || "");
+          if (nextCueTemplate !== this.cueLookupUrl) {
+            this.cueLookupUrl = nextCueTemplate;
+            this.subCueKey = null;
+            this.updateSubtitleText();
+            if (this.ui.cueListPanel && !this.ui.cueListPanel.hidden) {
+              this.renderCueList();
+            }
+          }
           if (Object.prototype.hasOwnProperty.call(next, "subtitleDelay")) {
             this.subtitleDelay = Number(next.subtitleDelay) || 0;
             this.paintSubtitleSync();

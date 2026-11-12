@@ -19,6 +19,7 @@ const DEFAULT_SETTINGS = {
   audioLanguage: '',
   subtitleLanguage: '',
   wordLookupUrl: '',
+  cueLookupUrl: '',
   subtitleDelay: 0,
   seekStep: 5,
   skipStep: 10,

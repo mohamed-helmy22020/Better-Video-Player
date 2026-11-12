@@ -29,9 +29,10 @@ WebGL or a custom MSE pipeline without a very good reason.
 | `src/js/dom.js` | `el()` and `svg()` DOM helpers. |
 | `src/js/format.js` | `fmt()`, `languageName()`. |
 | `src/js/subtitle-parse.js` | Subtitle file decoding and format conversion. |
-| `src/js/cue-render.js` | Subtitle cue DOM rendering and word lookup. |
+| `src/js/cue-render.js` | Subtitle cue DOM rendering and lookup templates. |
 | `src/js/build-ui.js` | `buildUI()` DOM construction. |
 | `src/js/player-core.js` | `Player` constructor. |
+| `src/js/player-cue-link.js` | Whole-cue lookup links opened by double-click. |
 | `src/js/player-*.js` | `Player` methods grouped by concern (lifecycle, audio, subtitles, painting, ...). |
 | `src/js/boot.js` | Activation guards and bootstrap. |
 | `src/css/*.css` | All player styles. Every selector is scoped under `html.vpe-page` so nothing leaks onto ordinary pages. |
@@ -143,6 +144,11 @@ the rest.
   is read by the player and never written by it. A template without
   `${word}`, or one that does not resolve to an `http:`/`https:` URL, leaves
   words as plain text. Changing it must set `subCueKey = null` and re-render.
+- `vpe:settings.cueLookupUrl` is the template for whole-cue links. It is read
+  by the player and never written by it. Double-clicking a cue in the overlay
+  or the cue list opens it only when the template contains `${cue}` and
+  resolves to an `http:`/`https:` URL. Changing it must reset `subCueKey` and
+  re-render an open cue list.
 - `updateSubtitleText()` caches a key built from the active cues' id, timing and
   text. `subCueKey` must be reset whenever the active track changes, a track is
   removed, or an external file finishes loading. `timeupdate` and `seeked` also
@@ -210,6 +216,10 @@ through **Add subtitle file…** in the harness.
 - **Subtitle cue text is untrusted markup.** Rebuild `getCueAsHTML()` through
   the `CUE_TAGS` allow-list; never pass cue text or track labels to
   `innerHTML`.
+- **A double-clicked cue opens the cue lookup instead of fullscreen.** The
+  stage `dblclick` handler checks `.vpe-sub-cue` after `.vpe-word`. Keep the
+  overlay `pointer-events: none` except while a usable cue template is set, or
+  the layer will intercept clicks meant for the picture.
 - **The `subCueKey` cache must be invalidated** when the active track changes,
   a track is removed, or an external file finishes loading. Otherwise the
   overlay keeps the previous track's cues until the next cue boundary.

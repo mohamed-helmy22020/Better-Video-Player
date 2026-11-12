@@ -51,6 +51,12 @@ other page on the web is left completely untouched.
   `https://`, only `http:`/`https:` targets open, and a template without
   `${word}` leaves the words as plain text. The template is applied live, so
   changing it re-renders the current cue.
+- **Double-click a cue to open a link (optional).** Set a **Cue lookup URL** in
+  the popup containing `${cue}` (for example
+  `https://example.com/search?q=${cue}`); double-clicking a cue in the
+  subtitle overlay or the cue list opens that URL with the whole cue text
+  URL-encoded in a new tab. A missing template, one without `${cue}`, or a
+  non-`http:`/`https:` target leaves double-click doing what it did before.
 - **Resume where you stopped.** The position, speed and audio track are saved on a timer, on every seek,
   on pause and when you close the tab, and restored silently when you reopen the
   same file. A button in the bar switches saving off when you would rather not be
@@ -127,7 +133,7 @@ To make it work for **local files** (`file:///home/you/Videos/movie.mp4`):
 | Back / forward | `10s` buttons, or `J` / `L` |
 | Volume | Slider plus mute, remembered between videos. Scroll up or down over the slider to change it, or `↑` / `↓` |
 | Audio track | Music-note button, shown when the file has more than one track. Pick a language from the list, or press `A` to cycle. The choice is remembered by language tag |
-| Subtitles | CC button, or `C`. Pick a track, **Off**, or **Add subtitle file…**; an added file has a **×** to remove it. A subtitle file can also be dragged and dropped onto the player. The subtitle panel also has **Sync** controls to delay/advance cues by 0.1s. The **Aa** button gives live size/position tweaks for the current video only. The **List** button opens a scrollable cue list with search; clicking a cue seeks there, and each cue has a **Copy** button for its text. It is also in the right-click menu |
+| Subtitles | CC button, or `C`. Pick a track, **Off**, or **Add subtitle file…**; an added file has a **×** to remove it. A subtitle file can also be dragged and dropped onto the player. The subtitle panel also has **Sync** controls to delay/advance cues by 0.1s. The **Aa** button gives live size/position tweaks for the current video only. The **List** button opens a scrollable cue list with search; clicking a cue seeks there, and each cue has a **Copy** button for its text. It is also in the right-click menu. Double-clicking a cue opens the configured cue lookup URL |
 | A-B loop | `A-B` button in the bar. Set A (`I`) and B (`O`) points, toggle loop (`R`), clear (`X`). Seeking outside the range jumps to A |
 | Picture in picture | Button, or `P` |
 | Screenshot | Camera button, or right-click menu. Saves the current frame as a PNG |
@@ -212,6 +218,7 @@ Click the extension icon:
 | Save position every | `15` seconds | Also configurable to 5, 10, 30 or 60 |
 | Saved positions | &mdash; | Shows how many are stored, and **Clear all** removes them |
 | Word lookup URL | empty | Template containing `${word}`; makes every subtitle word a link that opens the URL with the word URL-encoded in a new tab. Bare hosts get `https://`; only `http:`/`https:` targets open |
+| Cue lookup URL | empty | Template containing `${cue}`; double-clicking a cue in the subtitle overlay or the cue list opens the URL with the cue text URL-encoded in a new tab. Same scheme rules as word lookup |
 | Subtitle appearance | defaults | Font size, family, color, background color and opacity, vertical position, width, bold, italic and outline for the player's subtitle overlay |
 
 Positions are saved when the timer fires, when you seek, when you pause, when
@@ -277,6 +284,12 @@ A few details worth knowing:
   targets are produced. The cue layer keeps `pointer-events: none` and only the
   words are clickable, so clicks on words do not toggle playback or enter
   fullscreen.
+- **Whole cues can be links too.** When `vpe:settings.cueLookupUrl` contains
+  `${cue}`, double-clicking a cue in the overlay or the cue list opens that
+  template with the cue text URL-encoded, in a new tab. Missing templates,
+  missing `${cue}`, and non-`http:`/`https:` targets leave the double-click
+  with its previous behaviour. The overlay keeps `pointer-events: none` unless
+  this template is usable, so it does not block the picture otherwise.
 
 ---
 
