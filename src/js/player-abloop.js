@@ -201,9 +201,10 @@
       this.paintABLoop();
     },
 
-    setABPoint(which) {
+    setABPoint(which, time) {
+      const now = Number.isFinite(time) ? time : this.v.currentTime;
       if (which === "a") {
-        this.abLoop.a = this.v.currentTime;
+        this.abLoop.a = now;
         if (this.abLoop.b != null && this.abLoop.a >= this.abLoop.b) {
           this.abLoop.b = null;
           this.abLoop.enabled = false;
@@ -215,7 +216,7 @@
         this.paintABLoop();
         this.showNote("A = " + fmtT(this.abLoop.a));
       } else {
-        this.abLoop.b = this.v.currentTime;
+        this.abLoop.b = now;
         if (this.abLoop.a != null && this.abLoop.b <= this.abLoop.a) {
           this.abLoop.a = null;
           this.abLoop.enabled = false;

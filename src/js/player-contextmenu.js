@@ -60,6 +60,7 @@
 
     openProgressContextMenu(x, y) {
       this.contextMenuMode = "progress";
+      this.progressContextMenuTime = this.timeFromX(x);
       this.openContextMenu(x, y);
     },
 
@@ -167,13 +168,13 @@
           text: "A",
           label: "Set A",
           hint: "I",
-          onSelect: () => this.setABPoint("a"),
+          onSelect: () => this.setABPoint("a", this.progressContextMenuTime),
         });
         add({
           text: "B",
           label: "Set B",
           hint: "O",
-          onSelect: () => this.setABPoint("b"),
+          onSelect: () => this.setABPoint("b", this.progressContextMenuTime),
         });
         add({
           text: "X",
