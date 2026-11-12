@@ -254,6 +254,15 @@
       /* --- right-click menu --- */
       ui.stage.addEventListener("contextmenu", (e) => {
         const t = e.target instanceof Element ? e.target : null;
+        // Right-clicking the progress bar opens a small menu with A-B loop
+        // point setters instead of the main menu.
+        const seek = t && t.closest ? t.closest(".vpe-seek") : null;
+        if (seek) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.openProgressContextMenu(e.clientX, e.clientY);
+          return;
+        }
         // Right-clicking a cue in the cue list opens a small cue menu with
         // the same actions as the row's buttons, instead of the main menu.
         const cueItem = t && t.closest ? t.closest(".vpe-cuelist-item") : null;

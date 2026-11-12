@@ -58,6 +58,11 @@
       this.openContextMenu(x, y);
     },
 
+    openProgressContextMenu(x, y) {
+      this.contextMenuMode = "progress";
+      this.openContextMenu(x, y);
+    },
+
     closeContextMenu(restoreFocus = false) {
       if (this.ui.context.hidden) return;
       this.ui.context.hidden = true;
@@ -148,6 +153,28 @@
             onSelect: () => this.openCueLookup(cue),
           });
         }
+
+        if (focusIndex >= 0) {
+          const items = menu.querySelectorAll(".vpe-context-item");
+          const next = items[Math.min(focusIndex, items.length - 1)];
+          if (next) next.focus({ preventScroll: true });
+        }
+        return;
+      }
+
+      if (this.contextMenuMode === "progress") {
+        add({
+          text: "A",
+          label: "Set A",
+          hint: "I",
+          onSelect: () => this.setABPoint("a"),
+        });
+        add({
+          text: "B",
+          label: "Set B",
+          hint: "O",
+          onSelect: () => this.setABPoint("b"),
+        });
 
         if (focusIndex >= 0) {
           const items = menu.querySelectorAll(".vpe-context-item");
