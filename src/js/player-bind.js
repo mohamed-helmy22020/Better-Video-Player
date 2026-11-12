@@ -172,6 +172,14 @@
       ui.row.addEventListener(
         "wheel",
         (e) => {
+          // Scrollable panels live inside the row. Their wheel must reach the
+          // browser's own scrolling instead of being swallowed by the bar.
+          const t = e.target instanceof Element ? e.target : null;
+          if (
+            t &&
+            t.closest(".vpe-cuelist-panel, .vpe-sub-panel, .vpe-audio-panel")
+          )
+            return;
           e.preventDefault(); // the bar is a fixed overlay; never scroll past it
           if (this.pointerOverControl(e, ui.volume))
             this.nudgeVolume(detents(e));
