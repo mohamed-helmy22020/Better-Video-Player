@@ -89,6 +89,11 @@
           this.copyCueText(Number(row.dataset.index));
           return;
         }
+        if (target.closest(".vpe-cuelist-lookup")) {
+          const cue = this.cueListCues()[Number(row.dataset.index)];
+          if (cue) this.openCueLookup(cue);
+          return;
+        }
         const cue = this.cueListCues()[Number(row.dataset.index)];
         if (!cue) return;
         this.seekTo(cue.startTime);
@@ -97,7 +102,12 @@
 
       list.addEventListener("dblclick", (e) => {
         const target = e.target instanceof Element ? e.target : null;
-        if (!target || target.closest(".vpe-cuelist-copy")) return;
+        if (
+          !target ||
+          target.closest(".vpe-cuelist-copy") ||
+          target.closest(".vpe-cuelist-lookup")
+        )
+          return;
         const row = target.closest(".vpe-cuelist-item");
         if (!row || !list.contains(row)) return;
         const cue = this.cueListCues()[Number(row.dataset.index)];
@@ -180,7 +190,13 @@
         copy.title = "Copy cue text";
         copy.setAttribute("aria-label", "Copy this cue");
 
-        item.append(jump, copy);
+        const lookup = el("button", "vpe-cuelist-lookup", "Look up");
+        lookup.type = "button";
+        lookup.title = "Open cue lookup";
+        lookup.setAttribute("aria-label", "Open cue lookup for this cue");
+        if (!this.cueLookupEnabled()) lookup.hidden = true;
+
+        item.append(jump, copy, lookup);
         list.append(item);
       });
       this.filterCueList();
