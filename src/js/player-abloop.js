@@ -266,6 +266,21 @@
       };
       place(ui.abMarkA, L.a);
       place(ui.abMarkB, L.b);
+      const range = ui.abRange;
+      if (range) {
+        const valid =
+          d > 0 &&
+          Number.isFinite(L.a) &&
+          Number.isFinite(L.b) &&
+          L.b > L.a;
+        range.hidden = !valid;
+        if (valid) {
+          const left = clamp((L.a / d) * 100, 0, 100);
+          const right = clamp((L.b / d) * 100, 0, 100);
+          range.style.left = left + "%";
+          range.style.width = Math.max(0, right - left) + "%";
+        }
+      }
     },
 
     paintABLoop() {

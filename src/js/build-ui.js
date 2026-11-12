@@ -85,9 +85,10 @@
     const buffered = el("div", "vpe-buf");
     const played = el("div", "vpe-played");
     const abMarks = el("div", "vpe-ab-marks");
+    const abRange = el("i", "vpe-ab-range");
     const abMarkA = el("i", "vpe-ab-mark vpe-ab-mark-a");
     const abMarkB = el("i", "vpe-ab-mark vpe-ab-mark-b");
-    abMarks.append(abMarkA, abMarkB);
+    abMarks.append(abRange, abMarkA, abMarkB);
     const knob = el("div", "vpe-knob");
 
     seek.append(buffered, played, abMarks, knob);
@@ -310,6 +311,7 @@
       buffered,
       played,
       abMarks,
+      abRange,
       abMarkA,
       abMarkB,
       knob,
