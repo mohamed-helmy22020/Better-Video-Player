@@ -12,7 +12,13 @@
       const ui = this.ui;
       if (!ui || !ui.row || ui.btnAB) return;
 
-      this.abLoop = this.abLoop || { a: null, b: null, enabled: false };
+      this.abLoop = this.abLoop || {
+        a: null,
+        b: null,
+        enabled: false,
+        count: 0,
+        done: 0,
+      };
 
       const wrap = el("div", "vpe-ab-wrap");
       const btn = el("button", "vpe-b vpe-btn-ab", "A-B");
@@ -43,8 +49,23 @@
       clear.type = "button";
       rowCtrl.append(toggle, clear);
 
-      const hint = el("div", "vpe-ab-hint", "Set A and B, then loop plays between them.");
-      panel.append(title, rowA, rowB, rowCtrl, hint);
+      const rowCount = el("div", "vpe-ab-row");
+      const countLabel = el("span", "vpe-ab-count-label", "Repeats");
+      const count = el("input", "vpe-ab-count");
+      count.type = "number";
+      count.min = "0";
+      count.max = "999";
+      count.step = "1";
+      count.value = "0";
+      count.title = "How many times to play A-B before stopping; 0 loops endlessly";
+      rowCount.append(countLabel, count);
+
+      const hint = el(
+        "div",
+        "vpe-ab-hint",
+        "Set A and B, then loop plays between them. Repeats 0 = endless.",
+      );
+      panel.append(title, rowA, rowB, rowCtrl, rowCount, hint);
       wrap.append(btn, panel);
 
       if (ui.btnPip && ui.btnPip.parentNode === ui.row) {
@@ -59,6 +80,7 @@
       ui.abWrap = wrap;
       ui.abPanel = panel;
       ui.abVals = { a: valA, b: valB };
+      ui.abCount = count;
 
       const openPanel = () => {
         const open = panel.hidden;
@@ -88,8 +110,10 @@
           this.abLoop.a >= this.abLoop.b
         ) {
           this.abLoop.b = null;
+          this.abLoop.enabled = false;
         }
         if (this.abLoop.a != null && this.abLoop.b != null) {
+          this.abLoop.done = 0;
           this.abLoop.enabled = true;
         }
         this.paintABLoop();
@@ -106,6 +130,7 @@
           this.abLoop.enabled = false;
         }
         if (this.abLoop.a != null && this.abLoop.b != null) {
+          this.abLoop.done = 0;
           this.abLoop.enabled = true;
         }
         this.paintABLoop();
@@ -117,15 +142,33 @@
           this.showNote("Set A and B first");
           return;
         }
+        if (!this.abLoop.enabled) this.abLoop.done = 0;
         this.abLoop.enabled = !this.abLoop.enabled;
         this.paintABLoop();
         this.showNote(this.abLoop.enabled ? "A-B loop on" : "A-B loop off");
       });
       clear.addEventListener("click", (e) => {
         e.stopPropagation();
-        this.abLoop = { a: null, b: null, enabled: false };
+        this.abLoop = {
+          a: null,
+          b: null,
+          enabled: false,
+          count: this.abLoop.count || 0,
+          done: 0,
+        };
         this.paintABLoop();
         this.showNote("A-B loop cleared");
+      });
+      count.addEventListener("change", (e) => {
+        e.stopPropagation();
+        const n = Math.min(
+          999,
+          Math.max(0, Math.floor(Number(e.target.value) || 0)),
+        );
+        e.target.value = String(n);
+        this.abLoop.count = n;
+        this.abLoop.done = 0;
+        this.paintABLoop();
       });
 
       for (const evt of ["pointerdown", "pointerup", "click"]) {
@@ -137,11 +180,21 @@
         const L = this.abLoop;
         if (!L || !L.enabled || L.a == null || L.b == null) return;
         if (this.v.currentTime >= L.b) {
+          if (L.count > 0) {
+            L.done = (L.done || 0) + 1;
+            if (L.done >= L.count) {
+              L.enabled = false;
+              this.paintABLoop();
+              this.showNote("A-B loop complete");
+              return;
+            }
+          }
           try {
             this.v.currentTime = L.a;
           } catch {
             /* ignore */
           }
+          this.paintABLoop();
         }
       });
 
@@ -156,6 +209,7 @@
           this.abLoop.enabled = false;
         }
         if (this.abLoop.a != null && this.abLoop.b != null) {
+          this.abLoop.done = 0;
           this.abLoop.enabled = true;
         }
         this.paintABLoop();
@@ -167,6 +221,7 @@
           this.abLoop.enabled = false;
         }
         if (this.abLoop.a != null && this.abLoop.b != null) {
+          this.abLoop.done = 0;
           this.abLoop.enabled = true;
         }
         this.paintABLoop();
@@ -180,13 +235,20 @@
         this.showNote("Set A and B first");
         return;
       }
+      if (!L.enabled) L.done = 0;
       L.enabled = !L.enabled;
       this.paintABLoop();
       this.showNote(L.enabled ? "A-B loop on" : "A-B loop off");
     },
 
     clearABLoop() {
-      this.abLoop = { a: null, b: null, enabled: false };
+      this.abLoop = {
+        a: null,
+        b: null,
+        enabled: false,
+        count: this.abLoop.count || 0,
+        done: 0,
+      };
       this.paintABLoop();
       this.showNote("A-B loop cleared");
     },
@@ -194,21 +256,32 @@
     paintABLoop() {
       const ui = this.ui;
       if (!ui || !ui.btnAB) return;
-      const L = this.abLoop || { a: null, b: null, enabled: false };
+      const L = this.abLoop || {
+        a: null,
+        b: null,
+        enabled: false,
+        count: 0,
+        done: 0,
+      };
+      const progress =
+        L.enabled && L.count > 0 ? " (" + (L.done || 0) + "/" + L.count + ")" : "";
       ui.btnAB.classList.toggle("vpe-on", !!L.enabled);
       ui.btnAB.title =
         L.enabled && L.a != null && L.b != null
-          ? "A-B loop: " + fmtT(L.a) + " - " + fmtT(L.b)
+          ? "A-B loop: " + fmtT(L.a) + " - " + fmtT(L.b) + progress
           : "A-B loop";
       if (ui.abVals) {
         ui.abVals.a.textContent = fmtT(L.a);
         ui.abVals.b.textContent = fmtT(L.b);
       }
+      if (ui.abCount && document.activeElement !== ui.abCount) {
+        ui.abCount.value = String(L.count || 0);
+      }
       const toggle = ui.abPanel
         ? ui.abPanel.querySelector(".vpe-ab-toggle")
         : null;
       if (toggle) {
-        toggle.textContent = L.enabled ? "Loop on" : "Loop off";
+        toggle.textContent = L.enabled ? "Loop on" + progress : "Loop off";
         toggle.classList.toggle("vpe-on", !!L.enabled);
       }
     },

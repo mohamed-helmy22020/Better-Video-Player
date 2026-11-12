@@ -288,6 +288,36 @@ html.vpe-page .vpe-ab-val {
   color: rgba(255, 255, 255, 0.85);
 }
 
+html.vpe-page .vpe-ab-count-label {
+  flex: 1 1 auto;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+html.vpe-page .vpe-ab-count {
+  flex: 0 0 62px;
+  width: 62px;
+  padding: 3px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  text-align: center;
+  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -moz-appearance: textfield;
+}
+
+html.vpe-page .vpe-ab-count::-webkit-outer-spin-button,
+html.vpe-page .vpe-ab-count::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+html.vpe-page .vpe-ab-count:focus-visible {
+  outline: 2px solid var(--vpe-accent);
+  outline-offset: 1px;
+}
+
 html.vpe-page .vpe-ab-ctrl {
   margin-top: 4px;
 }
@@ -548,7 +578,12 @@ html.vpe-page .vpe-subquick-reset {
   background: transparent;
   color: #fff;
   cursor: pointer;
-  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    600 12px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
 html.vpe-page .vpe-subquick-reset:hover {
@@ -609,7 +644,12 @@ html.vpe-page .vpe-cuelist-font {
   background: transparent;
   color: rgba(255, 255, 255, 0.7);
   cursor: pointer;
-  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    600 12px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
 html.vpe-page .vpe-cuelist-font:hover {
@@ -626,7 +666,12 @@ html.vpe-page .vpe-cuelist-close {
   background: transparent;
   color: rgba(255, 255, 255, 0.7);
   cursor: pointer;
-  font: 600 18px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    600 18px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
 html.vpe-page .vpe-cuelist-close:hover {
@@ -726,7 +771,12 @@ html.vpe-page .vpe-cuelist-jump {
   color: #fff;
   cursor: pointer;
   text-align: left;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   font-weight: 400;
   font-size: var(--vpe-cuelist-font-size, 12px);
   line-height: 1.35;
@@ -741,7 +791,12 @@ html.vpe-page .vpe-cuelist-copy {
   background: transparent;
   color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
-  font: 500 10px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    500 10px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   opacity: 0;
   transition: opacity 0.12s ease;
 }
@@ -775,8 +830,8 @@ html.vpe-page .vpe-cuelist-text {
 html.vpe-page .vpe-cuelist-mark {
   padding: 0 1px;
   border-radius: 2px;
-  background: rgba(255, 214, 64, 0.35);
-  color: inherit;
+  background: rgb(255, 255, 255);
+  color: black;
 }
 
 html.vpe-page .vpe-cuelist-empty {
