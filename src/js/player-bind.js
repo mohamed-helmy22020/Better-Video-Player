@@ -487,6 +487,12 @@
           this.paintChrome();
         }
         if (
+          this.ui.keys.hidden === false &&
+          !(t && (t.closest(".vpe-keys") || t.closest(".vpe-btn-keys")))
+        ) {
+          this.toggleKeys();
+        }
+        if (
           this.ui.context.hidden === false &&
           !(t && t.closest(".vpe-context"))
         ) {
