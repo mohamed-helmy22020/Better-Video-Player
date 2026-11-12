@@ -20,6 +20,7 @@ const DEFAULT_SETTINGS = {
   subtitleLanguage: '',
   wordLookupUrl: '',
   cueLookupUrl: '',
+  cueListFontSize: 12,
   subtitleDelay: 0,
   seekStep: 5,
   skipStep: 10,

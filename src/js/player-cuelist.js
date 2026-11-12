@@ -17,10 +17,18 @@
 
       const header = el("div", "vpe-cuelist-header");
       const title = el("div", "vpe-cuelist-title", "Cues");
+      const tools = el("div", "vpe-cuelist-tools");
+      const fontDec = el("button", "vpe-cuelist-font", "A\u2212");
+      fontDec.type = "button";
+      fontDec.title = "Smaller cue text";
+      const fontInc = el("button", "vpe-cuelist-font", "A+");
+      fontInc.type = "button";
+      fontInc.title = "Larger cue text";
       const closeBtn = el("button", "vpe-cuelist-close", "\u00d7");
       closeBtn.type = "button";
       closeBtn.title = "Close cue list";
-      header.append(title, closeBtn);
+      tools.append(fontDec, fontInc, closeBtn);
+      header.append(title, tools);
 
       const search = el("input", "vpe-cuelist-search");
       search.type = "search";
@@ -36,6 +44,14 @@
         this.paintChrome();
         this.scheduleIdleHide();
       });
+      fontDec.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.adjustCueListFont(-1);
+      });
+      fontInc.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.adjustCueListFont(1);
+      });
 
       if (ui.btnSub && ui.btnSub.parentNode === ui.subWrap) {
         ui.subWrap.insertBefore(btn, ui.subPanel || null);
@@ -49,6 +65,7 @@
       ui.cueListSearch = search;
       ui.cueListList = list;
       this.cueListQuery = "";
+      this.applyCueListFontSize();
 
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -245,11 +262,38 @@
       items.forEach((it, i) => it.classList.toggle("vpe-cuelist-active", i === activeIdx));
       if (activeIdx >= 0 && items[activeIdx] && !items[activeIdx].hidden) {
         try {
-          items[activeIdx].scrollIntoView({ block: "nearest" });
+          // Keep the live cue in the middle of the viewport, not merely
+          // visible at the nearest edge.
+          items[activeIdx].scrollIntoView({ block: "center" });
         } catch {
           /* ignore */
         }
       }
+    },
+
+    applyCueListFontSize() {
+      const ui = this.ui;
+      if (!ui || !ui.cueListPanel) return;
+      const size = Math.min(
+        22,
+        Math.max(10, Number(this.cueListFontSize) || 12),
+      );
+      this.cueListFontSize = size;
+      ui.cueListPanel.style.setProperty(
+        "--vpe-cuelist-font-size",
+        size + "px",
+      );
+    },
+
+    adjustCueListFont(delta) {
+      const next = Math.min(
+        22,
+        Math.max(10, (Number(this.cueListFontSize) || 12) + delta),
+      );
+      if (next === this.cueListFontSize) return;
+      this.cueListFontSize = next;
+      this.applyCueListFontSize();
+      this.pushSettings();
     },
 
     paintCueList() {

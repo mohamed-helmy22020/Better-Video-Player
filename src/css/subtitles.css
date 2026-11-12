@@ -568,6 +568,7 @@ html.vpe-page .vpe-btn-cuelist.vpe-on {
 }
 
 html.vpe-page .vpe-cuelist-panel {
+  --vpe-cuelist-font-size: 12px;
   position: fixed;
   top: 0;
   right: 0;
@@ -591,6 +592,29 @@ html.vpe-page .vpe-cuelist-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+html.vpe-page .vpe-cuelist-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+html.vpe-page .vpe-cuelist-font {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html.vpe-page .vpe-cuelist-font:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
 
 html.vpe-page .vpe-cuelist-close {
@@ -702,7 +726,10 @@ html.vpe-page .vpe-cuelist-jump {
   color: #fff;
   cursor: pointer;
   text-align: left;
-  font: 400 12px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-weight: 400;
+  font-size: var(--vpe-cuelist-font-size, 12px);
+  line-height: 1.35;
 }
 
 html.vpe-page .vpe-cuelist-copy {
@@ -733,7 +760,7 @@ html.vpe-page .vpe-cuelist-time {
   flex: 0 0 auto;
   color: rgba(255, 255, 255, 0.55);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: max(10px, calc(var(--vpe-cuelist-font-size, 12px) - 1px));
   white-space: nowrap;
 }
 

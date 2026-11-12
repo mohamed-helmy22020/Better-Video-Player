@@ -84,6 +84,13 @@
             this.paintChrome();
             this.scheduleIdleHide();
           }
+          if (Object.prototype.hasOwnProperty.call(next, "cueListFontSize")) {
+            this.cueListFontSize = Math.min(
+              22,
+              Math.max(10, Number(next.cueListFontSize) || 12),
+            );
+            this.applyCueListFontSize();
+          }
           this.applySubtitleStyle();
         });
       }

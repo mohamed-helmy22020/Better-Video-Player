@@ -68,6 +68,7 @@
           s.skipStep = this.skipStep || 10;
           s.timeDisplay = this.timeDisplay || "elapsed-total";
           s.pinned = !!this.pinned;
+          s.cueListFontSize = this.cueListFontSize || 12;
           this.settings = s;
           await store.set({ "vpe:settings": s });
         })
