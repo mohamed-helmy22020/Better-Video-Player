@@ -61,6 +61,23 @@
         this.filterCueList();
       });
 
+      // One delegated handler for every row. The cue list can hold thousands
+      // of cues, so per-row listeners would be both slow and short-lived.
+      list.addEventListener("click", (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        const row = target ? target.closest(".vpe-cuelist-item") : null;
+        if (!row || !list.contains(row)) return;
+        e.stopPropagation();
+        if (target.closest(".vpe-cuelist-copy")) {
+          this.copyCueText(Number(row.dataset.index));
+          return;
+        }
+        const cue = this.cueListCues()[Number(row.dataset.index)];
+        if (!cue) return;
+        this.seekTo(cue.startTime);
+        this.savePosition();
+      });
+
       for (const evt of ["pointerdown", "pointerup", "click"]) {
         panel.addEventListener(evt, (e) => e.stopPropagation());
       }
@@ -97,37 +114,78 @@
       }
     },
 
+    cueListCues() {
+      const track = this.activeSubtitle;
+      return track && track.cues && typeof track.cues.length === "number"
+        ? Array.from(track.cues)
+        : [];
+    },
+
     renderCueList() {
       const ui = this.ui;
       if (!ui || !ui.cueListList) return;
       const list = ui.cueListList;
       list.textContent = "";
-      const track = this.activeSubtitle;
-      const cues =
-        track && track.cues && typeof track.cues.length === "number"
-          ? Array.from(track.cues)
-          : [];
+      const cues = this.cueListCues();
       if (!cues.length) {
         const empty = el("div", "vpe-cuelist-empty", "No cues");
         list.append(empty);
         return;
       }
       cues.forEach((cue, idx) => {
-        const item = el("button", "vpe-cuelist-item");
-        item.type = "button";
+        const item = el("div", "vpe-cuelist-item");
+        item.dataset.index = String(idx);
+
+        const jump = el("button", "vpe-cuelist-jump");
+        jump.type = "button";
         const time = el("span", "vpe-cuelist-time", fmt(cue.startTime));
         const text = el("span", "vpe-cuelist-text");
         text.textContent = String(cue.text || "").replace(/<[^>]*>/g, "");
-        item.append(time, text);
-        item.dataset.index = String(idx);
-        item.addEventListener("click", (e) => {
-          e.stopPropagation();
-          this.seekTo(cue.startTime);
-          this.savePosition();
-        });
+        jump.append(time, text);
+
+        const copy = el("button", "vpe-cuelist-copy", "Copy");
+        copy.type = "button";
+        copy.title = "Copy cue text";
+        copy.setAttribute("aria-label", "Copy this cue");
+
+        item.append(jump, copy);
         list.append(item);
       });
       this.filterCueList();
+    },
+
+    async copyCueText(index) {
+      const cue = this.cueListCues()[index];
+      if (!cue) return;
+      const text = String(cue.text || "").replace(/<[^>]*>/g, "").trim();
+      if (!text) return;
+      let ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch {
+        ok = false;
+      }
+      if (!ok) {
+        // Plain http pages have no async clipboard; fall back to the old
+        // textarea trick rather than failing the copy outright.
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.append(ta);
+        ta.select();
+        try {
+          ok = document.execCommand("copy");
+        } catch {
+          ok = false;
+        }
+        ta.remove();
+      }
+      this.showNote(ok ? "Cue copied" : "Copy failed");
     },
 
     filterCueList() {
@@ -140,7 +198,8 @@
           item.hidden = false;
           return;
         }
-        item.hidden = !item.textContent.toLowerCase().includes(q);
+        const text = item.querySelector(".vpe-cuelist-text");
+        item.hidden = !(text ? text.textContent : "").toLowerCase().includes(q);
       });
     },
 
