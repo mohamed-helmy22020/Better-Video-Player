@@ -772,6 +772,13 @@ html.vpe-page .vpe-cuelist-text {
   word-break: break-word;
 }
 
+html.vpe-page .vpe-cuelist-mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: rgba(255, 214, 64, 0.35);
+  color: inherit;
+}
+
 html.vpe-page .vpe-cuelist-empty {
   padding: 8px;
   color: rgba(255, 255, 255, 0.5);

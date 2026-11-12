@@ -220,18 +220,56 @@
       this.showNote(ok ? "Cue copied" : "Copy failed");
     },
 
+    /**
+     * Repaint one cue's text, wrapping every case-insensitive query match in
+     * a <mark>. Cue text is untrusted, so this builds text nodes instead of
+     * interpolating into innerHTML.
+     */
+    paintCueListMatch(node, text) {
+      const q = String(this.cueListQuery || "").trim();
+      node.textContent = "";
+      if (!q) {
+        node.textContent = text;
+        return;
+      }
+      const haystack = text.toLowerCase();
+      const needle = q.toLowerCase();
+      let from = 0;
+      let at = haystack.indexOf(needle);
+      while (at !== -1) {
+        if (at > from) {
+          node.append(document.createTextNode(text.slice(from, at)));
+        }
+        const mark = document.createElement("mark");
+        mark.className = "vpe-cuelist-mark";
+        mark.textContent = text.slice(at, at + needle.length);
+        node.append(mark);
+        from = at + needle.length;
+        at = haystack.indexOf(needle, from);
+      }
+      if (from < text.length) {
+        node.append(document.createTextNode(text.slice(from)));
+      }
+    },
+
     filterCueList() {
       const ui = this.ui;
       if (!ui || !ui.cueListList) return;
       const q = String(this.cueListQuery || "").trim().toLowerCase();
       const items = Array.from(ui.cueListList.querySelectorAll(".vpe-cuelist-item"));
       items.forEach((item) => {
-        if (!q) {
-          item.hidden = false;
-          return;
-        }
         const text = item.querySelector(".vpe-cuelist-text");
-        item.hidden = !(text ? text.textContent : "").toLowerCase().includes(q);
+        const plain = text ? text.textContent : "";
+        const match = !q || plain.toLowerCase().includes(q);
+        item.hidden = !match;
+        // Rewriting every match on every keystroke is expensive for a long
+        // cue list, so leave rows already painted for this query alone.
+        const painted = text ? text.dataset.match || "" : "";
+        if (text && match && painted !== q) {
+          this.paintCueListMatch(text, plain);
+          if (q) text.dataset.match = q;
+          else delete text.dataset.match;
+        }
       });
     },
 
