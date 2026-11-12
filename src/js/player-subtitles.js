@@ -366,6 +366,12 @@
           () => {
             this.subCueKey = null;
             this.updateSubtitleText();
+            // The list was painted before the external file had parsed its
+            // cues, so it is still showing "No cues" at this point.
+            if (this.ui.cueListPanel && !this.ui.cueListPanel.hidden) {
+              this.renderCueList();
+              this.syncCueListScroll();
+            }
           },
           { once: true },
         );
