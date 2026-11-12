@@ -8,7 +8,7 @@
     // Give the tab a proper favicon instead of the browser's default video icon.
     try {
       const href =
-        (chrome && chrome.runtime && typeof chrome.runtime.getURL === "function")
+        chrome && chrome.runtime && typeof chrome.runtime.getURL === "function"
           ? chrome.runtime.getURL("icons/icon32.png")
           : "../../icons/icon32.png";
       const link = document.createElement("link");
@@ -237,9 +237,9 @@
       btnBack,
       btnPlay,
       btnFwd,
-      time,
       btnMute,
       volume,
+      time,
       el("div", "vpe-spacer"),
       speedWrap,
       btnSave,
